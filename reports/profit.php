@@ -61,26 +61,57 @@ require "../includes/header.php";
 ?>
 
 <div class="stats-grid">
-    <div class="stat-card info">
-        <h4>Total Sales Revenue</h4>
-        <div class="stat-value">$<?php echo number_format($total_revenue, 2); ?></div>
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Sales Revenue</h4>
+            <div class="stat-icon blue">💰</div>
+        </div>
+        <div>
+            <div class="stat-value">$<?php echo number_format($total_revenue, 2); ?></div>
+            <div class="stat-desc">Total sales period revenue</div>
+        </div>
     </div>
-    <div class="stat-card warning">
-        <h4>Cost of Goods Sold (COGS)</h4>
-        <div class="stat-value">$<?php echo number_format($total_cost, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Cost of Goods (COGS)</h4>
+            <div class="stat-icon amber">📦</div>
+        </div>
+        <div>
+            <div class="stat-value">$<?php echo number_format($total_cost, 2); ?></div>
+            <div class="stat-desc">FIFO inventory purchase cost</div>
+        </div>
     </div>
-    <div class="stat-card success">
-        <h4>Net Profit Generated</h4>
-        <div class="stat-value">$<?php echo number_format($total_profit, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Net Profit</h4>
+            <div class="stat-icon green">📈</div>
+        </div>
+        <div>
+            <div class="stat-value" style="color: <?php echo $total_profit >= 0 ? 'var(--success)' : 'var(--danger)'; ?>;">
+                $<?php echo number_format($total_profit, 2); ?>
+            </div>
+            <div class="stat-desc">Revenue minus product costs</div>
+        </div>
     </div>
-    <div class="stat-card info">
-        <h4>Overall Profit Margin</h4>
-        <div class="stat-value"><?php echo number_format($profit_margin, 1); ?>%</div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Profit Margin</h4>
+            <div class="stat-icon blue">📊</div>
+        </div>
+        <div>
+            <div class="stat-value"><?php echo number_format($profit_margin, 1); ?>%</div>
+            <div class="stat-desc">Overall gross profit margin</div>
+        </div>
     </div>
 </div>
 
 <div class="card">
-    <h2>Profit Report</h2>
+    <div class="card-header">
+        <h3 class="card-title">📈 Profit & Loss Breakdown</h3>
+    </div>
 
     <form method="GET" class="filter-bar">
         <div class="filter-group">
@@ -108,17 +139,17 @@ require "../includes/header.php";
                     <th>Customer</th>
                     <th>Product</th>
                     <th>Qty</th>
-                    <th>Selling Price</th>
+                    <th>Price</th>
                     <th>Revenue</th>
                     <th>Cost (COGS)</th>
                     <th>Profit</th>
-                    <th>Margin %</th>
+                    <th>Margin</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($sales_data)): ?>
                     <tr>
-                        <td colspan="10" style="text-align: center; color: #64748b;">No sales records found for this period.</td>
+                        <td colspan="10" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">No sales records found for this period.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($sales_data as $row): 
@@ -127,7 +158,7 @@ require "../includes/header.php";
                     ?>
                         <tr>
                             <td data-label="Sale ID">
-                                <a href="../sales/view.php?id=<?php echo $row["sale_id"]; ?>">
+                                <a href="../sales/view.php?id=<?php echo $row["sale_id"]; ?>" style="font-weight: 600; color: var(--primary);">
                                     #<?php echo $row["sale_id"]; ?>
                                 </a>
                             </td>
@@ -135,10 +166,10 @@ require "../includes/header.php";
                             <td data-label="Customer"><?php echo htmlspecialchars($row["customer_name"] ?? "Walk-in"); ?></td>
                             <td data-label="Product"><strong><?php echo htmlspecialchars($row["product_name"]); ?></strong></td>
                             <td data-label="Quantity"><?php echo number_format($row["quantity"], 2) . ' ' . htmlspecialchars($row["unit"]); ?></td>
-                            <td data-label="Selling Price">$<?php echo number_format($row["selling_price"], 2); ?></td>
+                            <td data-label="Unit Price">$<?php echo number_format($row["selling_price"], 2); ?></td>
                             <td data-label="Revenue">$<?php echo number_format($row["revenue"], 2); ?></td>
                             <td data-label="Cost (COGS)">$<?php echo number_format($row["cost"], 2); ?></td>
-                            <td data-label="Profit" style="color: <?php echo $item_profit >= 0 ? '#16a34a' : '#dc2626'; ?>; font-weight: bold;">
+                            <td data-label="Profit" style="color: <?php echo $item_profit >= 0 ? 'var(--success)' : 'var(--danger)'; ?>; font-weight: bold;">
                                 $<?php echo number_format($item_profit, 2); ?>
                             </td>
                             <td data-label="Margin"><?php echo number_format($item_margin, 1); ?>%</td>
@@ -148,13 +179,13 @@ require "../includes/header.php";
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="6" style="text-align: right;"><strong>Totals:</strong></td>
-                    <td><strong>$<?php echo number_format($total_revenue, 2); ?></strong></td>
-                    <td><strong>$<?php echo number_format($total_cost, 2); ?></strong></td>
-                    <td style="color: <?php echo $total_profit >= 0 ? '#16a34a' : '#dc2626'; ?>;">
+                    <td data-label="Total Revenue" colspan="6" style="text-align: right;"><strong>Totals:</strong></td>
+                    <td data-label="Total Revenue"><strong>$<?php echo number_format($total_revenue, 2); ?></strong></td>
+                    <td data-label="Total Cost"><strong>$<?php echo number_format($total_cost, 2); ?></strong></td>
+                    <td data-label="Total Net Profit" style="color: <?php echo $total_profit >= 0 ? 'var(--success)' : 'var(--danger)'; ?>;">
                         <strong>$<?php echo number_format($total_profit, 2); ?></strong>
                     </td>
-                    <td><strong><?php echo number_format($profit_margin, 1); ?>%</strong></td>
+                    <td data-label="Overall Margin"><strong><?php echo number_format($profit_margin, 1); ?>%</strong></td>
                 </tr>
             </tfoot>
         </table>

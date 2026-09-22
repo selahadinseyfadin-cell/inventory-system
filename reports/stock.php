@@ -69,24 +69,44 @@ require "../includes/header.php";
 ?>
 
 <div class="stats-grid">
-    <div class="stat-card info">
-        <h4>Total Catalog Products</h4>
-        <div class="stat-value"><?php echo count($products_stock); ?></div>
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Catalog Items</h4>
+            <div class="stat-icon blue">📦</div>
+        </div>
+        <div>
+            <div class="stat-value"><?php echo count($products_stock); ?></div>
+            <div class="stat-desc">Distinct registered products</div>
+        </div>
     </div>
-    <div class="stat-card success">
-        <h4>Units in Stock</h4>
-        <div class="stat-value"><?php echo number_format($total_units_in_stock, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Total Units in Stock</h4>
+            <div class="stat-icon green">📊</div>
+        </div>
+        <div>
+            <div class="stat-value"><?php echo number_format($total_units_in_stock, 2); ?></div>
+            <div class="stat-desc">Available warehouse quantity</div>
+        </div>
     </div>
-    <div class="stat-card warning">
-        <h4>Total Inventory Value</h4>
-        <div class="stat-value">$<?php echo number_format($total_inventory_value, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Total Inventory Value</h4>
+            <div class="stat-icon amber">💵</div>
+        </div>
+        <div>
+            <div class="stat-value">$<?php echo number_format($total_inventory_value, 2); ?></div>
+            <div class="stat-desc">Cumulative purchase cost</div>
+        </div>
     </div>
 </div>
 
 <div class="card">
     <div class="header-actions">
-        <h2>Current Product Stock Levels</h2>
-        <a href="../stock/add.php" class="btn btn-success btn-sm">+ Add Stock</a>
+        <h2>Product Stock Levels</h2>
+        <a href="../stock/add.php" class="btn btn-success btn-sm">+ Add Stock Batch</a>
     </div>
 
     <div class="table-responsive">
@@ -105,14 +125,14 @@ require "../includes/header.php";
             <tbody>
                 <?php if (empty($products_stock)): ?>
                     <tr>
-                        <td colspan="7" style="text-align: center; color: #64748b;">No products found.</td>
+                        <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">No products found.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($products_stock as $p): 
                         $remaining = $p["total_purchased"] - $p["total_sold"];
                     ?>
                         <tr>
-                            <td data-label="Product Name"><strong><?php echo htmlspecialchars($p["name"]); ?></strong></td>
+                            <td data-label="Product"><strong><?php echo htmlspecialchars($p["name"]); ?></strong></td>
                             <td data-label="Unit"><?php echo htmlspecialchars($p["unit"]); ?></td>
                             <td data-label="Purchased"><?php echo number_format($p["total_purchased"], 2); ?></td>
                             <td data-label="Sold"><?php echo number_format($p["total_sold"], 2); ?></td>
@@ -133,8 +153,8 @@ require "../includes/header.php";
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="4" style="text-align: right;"><strong>Total Inventory Valuation:</strong></td>
-                    <td colspan="3"><strong>$<?php echo number_format($total_inventory_value, 2); ?></strong></td>
+                    <td data-label="Inventory Valuation" colspan="4" style="text-align: right;"><strong>Total Inventory Valuation:</strong></td>
+                    <td data-label="Inventory Valuation" colspan="3"><strong>$<?php echo number_format($total_inventory_value, 2); ?></strong></td>
                 </tr>
             </tfoot>
         </table>
@@ -142,14 +162,17 @@ require "../includes/header.php";
 </div>
 
 <div class="card">
-    <h2>Active FIFO Stock Batches (Available for Sale)</h2>
+    <div class="card-header">
+        <h3 class="card-title">📦 Active FIFO Stock Batches</h3>
+    </div>
+
     <div class="table-responsive">
         <table class="data-table responsive-cards">
             <thead>
                 <tr>
                     <th>Batch #</th>
                     <th>Product</th>
-                    <th>Purchase Date</th>
+                    <th>Date</th>
                     <th>Initial Qty</th>
                     <th>Sold Qty</th>
                     <th>Remaining Qty</th>
@@ -160,14 +183,14 @@ require "../includes/header.php";
             <tbody>
                 <?php if (empty($active_batches)): ?>
                     <tr>
-                        <td colspan="8" style="text-align: center; color: #64748b;">No active stock batches available.</td>
+                        <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">No active stock batches available.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($active_batches as $b): ?>
                         <tr>
                             <td data-label="Batch #">#<?php echo $b["batch_id"]; ?></td>
                             <td data-label="Product"><strong><?php echo htmlspecialchars($b["name"]); ?></strong></td>
-                            <td data-label="Date"><?php echo htmlspecialchars($b["stock_date"]); ?></td>
+                            <td data-label="Purchase Date"><?php echo htmlspecialchars($b["stock_date"]); ?></td>
                             <td data-label="Initial Qty"><?php echo number_format($b["quantity"], 2) . ' ' . htmlspecialchars($b["unit"]); ?></td>
                             <td data-label="Sold Qty"><?php echo number_format($b["sold"], 2); ?></td>
                             <td data-label="Remaining Qty"><strong><?php echo number_format($b["remaining"], 2); ?></strong></td>

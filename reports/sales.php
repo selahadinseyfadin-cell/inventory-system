@@ -63,26 +63,55 @@ require "../includes/header.php";
 ?>
 
 <div class="stats-grid">
-    <div class="stat-card info">
-        <h4>Total Sales Count</h4>
-        <div class="stat-value"><?php echo count($sales); ?></div>
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Sales Transactions</h4>
+            <div class="stat-icon blue">💳</div>
+        </div>
+        <div>
+            <div class="stat-value"><?php echo count($sales); ?></div>
+            <div class="stat-desc">Completed orders in filter</div>
+        </div>
     </div>
-    <div class="stat-card success">
-        <h4>Total Sales Value</h4>
-        <div class="stat-value">$<?php echo number_format($total_period_sales, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Total Invoiced</h4>
+            <div class="stat-icon green">💰</div>
+        </div>
+        <div>
+            <div class="stat-value">$<?php echo number_format($total_period_sales, 2); ?></div>
+            <div class="stat-desc">Gross sales value</div>
+        </div>
     </div>
-    <div class="stat-card warning">
-        <h4>Amount Collected</h4>
-        <div class="stat-value">$<?php echo number_format($total_period_paid, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Amount Collected</h4>
+            <div class="stat-icon blue">💵</div>
+        </div>
+        <div>
+            <div class="stat-value">$<?php echo number_format($total_period_paid, 2); ?></div>
+            <div class="stat-desc">Cash/payments received</div>
+        </div>
     </div>
-    <div class="stat-card danger">
-        <h4>Outstanding Debt</h4>
-        <div class="stat-value">$<?php echo number_format($total_period_due, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Unpaid Receivables</h4>
+            <div class="stat-icon red">⚠️</div>
+        </div>
+        <div>
+            <div class="stat-value" style="color: var(--danger);">$<?php echo number_format($total_period_due, 2); ?></div>
+            <div class="stat-desc">Customer balances due</div>
+        </div>
     </div>
 </div>
 
 <div class="card">
-    <h2>Sales Report</h2>
+    <div class="card-header">
+        <h3 class="card-title">📋 Sales Transactions Log</h3>
+    </div>
 
     <form method="GET" class="filter-bar">
         <div class="filter-group">
@@ -117,7 +146,7 @@ require "../includes/header.php";
         <table class="data-table responsive-cards">
             <thead>
                 <tr>
-                    <th>Sale ID</th>
+                    <th>Invoice</th>
                     <th>Date</th>
                     <th>Customer</th>
                     <th>Items</th>
@@ -131,19 +160,19 @@ require "../includes/header.php";
             <tbody>
                 <?php if (empty($sales)): ?>
                     <tr>
-                        <td colspan="9" style="text-align: center; color: #64748b;">No sales records found matching the filter criteria.</td>
+                        <td colspan="9" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">No sales records found matching the filter criteria.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($sales as $s): 
                         $due = $s["total_revenue"] - $s["total_paid"];
                     ?>
                         <tr>
-                            <td data-label="Sale ID"><strong>#<?php echo $s["sale_id"]; ?></strong></td>
+                            <td data-label="Invoice"><strong>#<?php echo $s["sale_id"]; ?></strong></td>
                             <td data-label="Date"><?php echo htmlspecialchars($s["sale_date"]); ?></td>
                             <td data-label="Customer"><?php echo htmlspecialchars($s["customer_name"] ?? "Walk-in"); ?></td>
                             <td data-label="Items Count"><?php echo $s["items_count"]; ?></td>
                             <td data-label="Invoiced">$<?php echo number_format($s["total_revenue"], 2); ?></td>
-                            <td data-label="Paid">$<?php echo number_format($s["total_paid"], 2); ?></td>
+                            <td data-label="Amount Paid">$<?php echo number_format($s["total_paid"], 2); ?></td>
                             <td data-label="Balance Due"><strong>$<?php echo number_format($due, 2); ?></strong></td>
                             <td data-label="Status">
                                 <?php if ($due <= 0.001): ?>
@@ -163,11 +192,11 @@ require "../includes/header.php";
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="4" style="text-align: right;"><strong>Totals:</strong></td>
-                    <td><strong>$<?php echo number_format($total_period_sales, 2); ?></strong></td>
-                    <td><strong>$<?php echo number_format($total_period_paid, 2); ?></strong></td>
-                    <td><strong>$<?php echo number_format($total_period_due, 2); ?></strong></td>
-                    <td colspan="2"></td>
+                    <td data-label="Total Invoiced" colspan="4" style="text-align: right;"><strong>Totals:</strong></td>
+                    <td data-label="Total Invoiced"><strong>$<?php echo number_format($total_period_sales, 2); ?></strong></td>
+                    <td data-label="Total Paid"><strong>$<?php echo number_format($total_period_paid, 2); ?></strong></td>
+                    <td data-label="Total Due" style="color: var(--danger);"><strong>$<?php echo number_format($total_period_due, 2); ?></strong></td>
+                    <td data-label="" colspan="2"></td>
                 </tr>
             </tfoot>
         </table>

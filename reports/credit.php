@@ -57,17 +57,37 @@ require "../includes/header.php";
 ?>
 
 <div class="stats-grid">
-    <div class="stat-card info">
-        <h4>Total Invoiced on Credit</h4>
-        <div class="stat-value">$<?php echo number_format($total_invoiced_all, 2); ?></div>
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Total Invoiced</h4>
+            <div class="stat-icon blue">📋</div>
+        </div>
+        <div>
+            <div class="stat-value">$<?php echo number_format($total_invoiced_all, 2); ?></div>
+            <div class="stat-desc">Total billed to customers</div>
+        </div>
     </div>
-    <div class="stat-card success">
-        <h4>Total Credit Collected</h4>
-        <div class="stat-value">$<?php echo number_format($total_paid_all, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Total Paid</h4>
+            <div class="stat-icon green">💵</div>
+        </div>
+        <div>
+            <div class="stat-value">$<?php echo number_format($total_paid_all, 2); ?></div>
+            <div class="stat-desc">Payments allocated</div>
+        </div>
     </div>
-    <div class="stat-card danger">
-        <h4>Total Outstanding Receivables</h4>
-        <div class="stat-value">$<?php echo number_format($total_debt_all, 2); ?></div>
+
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Outstanding Receivables</h4>
+            <div class="stat-icon red">⚠️</div>
+        </div>
+        <div>
+            <div class="stat-value" style="color: var(--danger);">$<?php echo number_format($total_debt_all, 2); ?></div>
+            <div class="stat-desc">Total unpaid debt balance</div>
+        </div>
     </div>
 </div>
 
@@ -78,7 +98,7 @@ require "../includes/header.php";
             <?php if ($show_debt_only): ?>
                 <a href="credit.php" class="btn btn-sm btn-secondary">Show All Customers</a>
             <?php else: ?>
-                <a href="credit.php?debt_only=1" class="btn btn-sm btn-warning">Show Only With Outstanding Debt</a>
+                <a href="credit.php?debt_only=1" class="btn btn-sm btn-warning">Show Only Debtors</a>
             <?php endif; ?>
             <a href="../payments/add.php" class="btn btn-sm btn-success">+ Record Payment</a>
         </div>
@@ -93,7 +113,7 @@ require "../includes/header.php";
                     <th>Address</th>
                     <th>Total Invoiced</th>
                     <th>Total Paid</th>
-                    <th>Outstanding Debt</th>
+                    <th>Debt Balance</th>
                     <th>Status</th>
                     <th>Action</th>
                 </tr>
@@ -101,13 +121,13 @@ require "../includes/header.php";
             <tbody>
                 <?php if (empty($report_data)): ?>
                     <tr>
-                        <td colspan="8" style="text-align: center; color: #64748b;">No customer records matching this filter.</td>
+                        <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">No customer records matching this filter.</td>
                     </tr>
                 <?php else: ?>
                 <?php foreach ($report_data as $row): ?>
                     <tr>
-                        <td data-label="Customer Name">
-                            <a href="../customers/view.php?id=<?php echo $row["customer_id"]; ?>" style="font-weight: 600; color: #2563eb; text-decoration: none;">
+                        <td data-label="Customer">
+                            <a href="../customers/view.php?id=<?php echo $row["customer_id"]; ?>" style="font-weight: 600; color: var(--primary);">
                                 <?php echo htmlspecialchars($row["name"]); ?>
                             </a>
                         </td>
@@ -115,7 +135,7 @@ require "../includes/header.php";
                         <td data-label="Address"><?php echo htmlspecialchars($row["address"] ?? '-'); ?></td>
                         <td data-label="Total Invoiced">$<?php echo number_format($row["total_invoiced"], 2); ?></td>
                         <td data-label="Total Paid">$<?php echo number_format($row["total_paid"], 2); ?></td>
-                        <td data-label="Outstanding Debt" style="font-weight: bold; color: <?php echo $row["debt"] > 0 ? '#dc2626' : '#16a34a'; ?>;">
+                        <td data-label="Debt Balance" style="font-weight: bold; color: <?php echo $row["debt"] > 0 ? 'var(--danger)' : 'var(--success)'; ?>;">
                             $<?php echo number_format($row["debt"], 2); ?>
                         </td>
                         <td data-label="Status">
@@ -135,13 +155,13 @@ require "../includes/header.php";
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="3" style="text-align: right;"><strong>Totals:</strong></td>
-                    <td><strong>$<?php echo number_format($total_invoiced_all, 2); ?></strong></td>
-                    <td><strong>$<?php echo number_format($total_paid_all, 2); ?></strong></td>
-                    <td style="color: <?php echo $total_debt_all > 0 ? '#dc2626' : '#16a34a'; ?>;">
+                    <td data-label="Total Invoiced" colspan="3" style="text-align: right;"><strong>Totals:</strong></td>
+                    <td data-label="Total Invoiced"><strong>$<?php echo number_format($total_invoiced_all, 2); ?></strong></td>
+                    <td data-label="Total Paid"><strong>$<?php echo number_format($total_paid_all, 2); ?></strong></td>
+                    <td data-label="Total Debt" style="color: var(--danger);">
                         <strong>$<?php echo number_format($total_debt_all, 2); ?></strong>
                     </td>
-                    <td colspan="2"></td>
+                    <td data-label="" colspan="2"></td>
                 </tr>
             </tfoot>
         </table>
