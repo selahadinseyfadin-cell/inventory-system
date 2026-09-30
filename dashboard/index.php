@@ -66,6 +66,30 @@ $sql_recent_sales = "SELECT
 
 $recent_sales = $conn->query($sql_recent_sales)->fetchAll();
 
+// 5. Account Balances & Total Money in Accounts
+$sql_accounts = "SELECT 
+                    a.account_id,
+                    a.person_name,
+                    a.account_name,
+                    a.account_number,
+                    a.opening_balance,
+                    COALESCE(SUM(CASE WHEN t.transaction_type = 'IN' THEN t.amount ELSE 0 END), 0) AS total_in,
+                    COALESCE(SUM(CASE WHEN t.transaction_type = 'OUT' THEN t.amount ELSE 0 END), 0) AS total_out,
+                    (a.opening_balance 
+                     + COALESCE(SUM(CASE WHEN t.transaction_type = 'IN' THEN t.amount ELSE 0 END), 0) 
+                     - COALESCE(SUM(CASE WHEN t.transaction_type = 'OUT' THEN t.amount ELSE 0 END), 0)
+                    ) AS current_balance
+                FROM accounts a
+                LEFT JOIN account_transactions t ON a.account_id = t.account_id
+                GROUP BY a.account_id
+                ORDER BY a.person_name ASC, a.account_name ASC";
+$dashboard_accounts = $conn->query($sql_accounts)->fetchAll();
+
+$total_funds = 0;
+foreach ($dashboard_accounts as $acc) {
+    $total_funds += (float)$acc["current_balance"];
+}
+
 $page_title = "Dashboard";
 require "../includes/header.php";
 ?>
@@ -74,32 +98,49 @@ require "../includes/header.php";
 <div class="action-banner">
     <div class="action-banner-text">
         <h2>👋 Welcome, <?php echo htmlspecialchars($_SESSION["username"]); ?></h2>
-        <p>Inventory overview & daily operations</p>
+        <p>Inventory overview, daily operations & money accounts</p>
     </div>
     <div class="action-banner-buttons">
         <a href="../sales/create.php" class="btn btn-primary-action">
             <span>+</span> Record Sale
         </a>
+        <a href="../payments/add.php" class="btn btn-sub-action">
+            <span>+</span> Receive Payment
+        </a>
+        <a href="../expenses/add.php" class="btn btn-sub-action">
+            <span>-</span> Record Expense
+        </a>
         <a href="../stock/add.php" class="btn btn-sub-action">
             <span>+</span> Add Stock
-        </a>
-        <a href="../products/add.php" class="btn btn-sub-action">
-            <span>+</span> New Product
         </a>
     </div>
 </div>
 
-<!-- Core Inventory Metrics Grid -->
+<!-- Core Inventory & Finance Metrics Grid -->
 <div class="stats-grid">
-    <!-- Total Products -->
+    <!-- Available Account Funds -->
     <div class="stat-card">
         <div class="stat-card-top">
-            <h4>Catalog Products</h4>
-            <div class="stat-icon blue">📦</div>
+            <h4>Available Funds</h4>
+            <div class="stat-icon green">💵</div>
         </div>
         <div>
-            <div class="stat-value"><?php echo number_format($total_products); ?></div>
-            <div class="stat-desc">Active registered items</div>
+            <div class="stat-value" style="color: <?php echo $total_funds >= 0 ? 'var(--success)' : 'var(--danger)'; ?>;">
+                $<?php echo number_format($total_funds, 2); ?>
+            </div>
+            <div class="stat-desc">Combined money across all accounts</div>
+        </div>
+    </div>
+
+    <!-- Total Sales Activity -->
+    <div class="stat-card">
+        <div class="stat-card-top">
+            <h4>Sales Invoiced</h4>
+            <div class="stat-icon blue">💳</div>
+        </div>
+        <div>
+            <div class="stat-value">$<?php echo number_format($total_sales_revenue, 2); ?></div>
+            <div class="stat-desc"><?php echo number_format($total_sales_count); ?> sales logged</div>
         </div>
     </div>
 
@@ -107,11 +148,11 @@ require "../includes/header.php";
     <div class="stat-card">
         <div class="stat-card-top">
             <h4>Units In Stock</h4>
-            <div class="stat-icon green">📊</div>
+            <div class="stat-icon blue">📊</div>
         </div>
         <div>
             <div class="stat-value"><?php echo number_format($total_units_stock, 1); ?></div>
-            <div class="stat-desc">Total inventory volume</div>
+            <div class="stat-desc"><?php echo number_format($total_products); ?> catalog products</div>
         </div>
     </div>
 
@@ -136,17 +177,64 @@ require "../includes/header.php";
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Total Sales Activity -->
-    <div class="stat-card">
-        <div class="stat-card-top">
-            <h4>Sales Activity</h4>
-            <div class="stat-icon blue">💳</div>
-        </div>
+<!-- Money Holding Accounts Overview Card -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">🏦 Money Accounts & Live Balances</h3>
         <div>
-            <div class="stat-value"><?php echo number_format($total_sales_count); ?></div>
-            <div class="stat-desc">$<?php echo number_format($total_sales_revenue, 2); ?> total sales logged</div>
+            <a href="../accounts/add.php" class="btn btn-sm btn-success">+ Add Account</a>
+            <a href="../accounts/index.php" class="btn btn-sm btn-secondary">All Accounts</a>
         </div>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="data-table responsive-cards">
+            <thead>
+                <tr>
+                    <th>Account Holder</th>
+                    <th>Account / Channel</th>
+                    <th>Opening Balance</th>
+                    <th>Total In (+)</th>
+                    <th>Total Out (-)</th>
+                    <th>Current Balance</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($dashboard_accounts)): ?>
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">
+                            No money accounts setup yet. <a href="../accounts/add.php">Add an account (e.g. Abubaker CBE, Jemal CBE)</a>.
+                        </td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($dashboard_accounts as $acc): ?>
+                        <tr>
+                            <td data-label="Account Holder">
+                                <strong><?php echo htmlspecialchars($acc["person_name"]); ?></strong>
+                            </td>
+                            <td data-label="Account / Channel">
+                                <?php echo htmlspecialchars($acc["account_name"]); ?>
+                                <?php if (!empty($acc["account_number"])): ?>
+                                    <span style="color: var(--text-muted); font-size: 0.82rem;">(<?php echo htmlspecialchars($acc["account_number"]); ?>)</span>
+                                <?php endif; ?>
+                            </td>
+                            <td data-label="Opening Balance">$<?php echo number_format($acc["opening_balance"], 2); ?></td>
+                            <td data-label="Total In (+)" style="color: var(--success); font-weight: 600;">+$<?php echo number_format($acc["total_in"], 2); ?></td>
+                            <td data-label="Total Out (-)" style="color: var(--danger); font-weight: 600;">-$<?php echo number_format($acc["total_out"], 2); ?></td>
+                            <td data-label="Current Balance" style="font-size: 1.05rem; font-weight: bold; color: <?php echo $acc["current_balance"] >= 0 ? 'var(--success)' : 'var(--danger)'; ?>;">
+                                $<?php echo number_format($acc["current_balance"], 2); ?>
+                            </td>
+                            <td data-label="Action">
+                                <a href="../accounts/view.php?id=<?php echo $acc["account_id"]; ?>" class="btn btn-sm btn-secondary">Statement</a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
     </div>
 </div>
 
@@ -156,7 +244,7 @@ require "../includes/header.php";
     <div class="card">
         <div class="card-header">
             <h3 class="card-title">⚠️ Stock Alerts & Restock</h3>
-            <a href="../reports/stock.php" class="btn btn-sm btn-secondary">Full Stock Report</a>
+            <a href="../reports/stock.php" class="btn btn-sm btn-secondary">Stock Report</a>
         </div>
         
         <div class="table-responsive">
@@ -245,27 +333,19 @@ require "../includes/header.php";
 
 <!-- Quick Shortcuts for Detailed Management & Reports -->
 <div class="shortcut-grid">
-    <a href="../products/index.php" class="shortcut-card">
-        <div class="shortcut-icon">📦</div>
+    <a href="../accounts/index.php" class="shortcut-card">
+        <div class="shortcut-icon">🏦</div>
         <div class="shortcut-text">
-            <h5>Product Catalog</h5>
-            <p>Manage products & units</p>
+            <h5>Money Accounts</h5>
+            <p>Balances & statement logs</p>
         </div>
     </a>
 
-    <a href="../reports/stock.php" class="shortcut-card">
-        <div class="shortcut-icon">📋</div>
+    <a href="../expenses/index.php" class="shortcut-card">
+        <div class="shortcut-icon">💸</div>
         <div class="shortcut-text">
-            <h5>Stock Valuation</h5>
-            <p>Batch levels & FIFO costs</p>
-        </div>
-    </a>
-
-    <a href="../reports/profit.php" class="shortcut-card">
-        <div class="shortcut-icon">📈</div>
-        <div class="shortcut-text">
-            <h5>Profit & Loss</h5>
-            <p>Revenue & net margin analysis</p>
+            <h5>Business Expenses</h5>
+            <p>Track cash outflows & costs</p>
         </div>
     </a>
 
@@ -274,6 +354,14 @@ require "../includes/header.php";
         <div class="shortcut-text">
             <h5>Customer Receivables</h5>
             <p>Track unpaid debts & credit</p>
+        </div>
+    </a>
+
+    <a href="../reports/profit.php" class="shortcut-card">
+        <div class="shortcut-icon">📈</div>
+        <div class="shortcut-text">
+            <h5>Profit & Loss</h5>
+            <p>Revenue & net margin analysis</p>
         </div>
     </a>
 </div>

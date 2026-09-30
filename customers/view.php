@@ -38,7 +38,11 @@ $stmt->execute([$customer_id]);
 $sales = $stmt->fetchAll();
 
 // Payments list made by customer
-$sql_pay = "SELECT * FROM payments WHERE customer_id = ? ORDER BY payment_date DESC, payment_id DESC";
+$sql_pay = "SELECT p.*, a.person_name, a.account_name 
+            FROM payments p 
+            LEFT JOIN accounts a ON p.account_id = a.account_id 
+            WHERE p.customer_id = ? 
+            ORDER BY p.payment_date DESC, p.payment_id DESC";
 $stmt_pay = $conn->prepare($sql_pay);
 $stmt_pay->execute([$customer_id]);
 $payments = $stmt_pay->fetchAll();
@@ -134,19 +138,29 @@ require "../includes/header.php";
                 <tr>
                     <th>Payment #</th>
                     <th>Date</th>
+                    <th>Received Into Account</th>
                     <th>Amount</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($payments)): ?>
                     <tr>
-                        <td colspan="3" style="text-align: center; color: #64748b;">No payment entries on file.</td>
+                        <td colspan="4" style="text-align: center; color: #64748b;">No payment entries on file.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($payments as $p): ?>
                         <tr>
                             <td data-label="Payment #">#<?php echo $p["payment_id"]; ?></td>
                             <td data-label="Date"><?php echo htmlspecialchars($p["payment_date"]); ?></td>
+                            <td data-label="Received Into">
+                                <?php if (!empty($p["person_name"])): ?>
+                                    <a href="../accounts/view.php?id=<?php echo $p["account_id"]; ?>" style="font-weight: 600; color: var(--primary);">
+                                        <?php echo htmlspecialchars($p["person_name"] . " — " . $p["account_name"]); ?>
+                                    </a>
+                                <?php else: ?>
+                                    <span style="color: var(--text-muted);">-</span>
+                                <?php endif; ?>
+                            </td>
                             <td data-label="Amount"><strong>$<?php echo number_format($p["amount"], 2); ?></strong></td>
                         </tr>
                     <?php endforeach; ?>

@@ -32,6 +32,8 @@ $current_dir = basename(dirname($_SERVER['PHP_SELF']));
         <a href="<?php echo $base_url; ?>/sales/index.php" class="<?php echo $current_dir === 'sales' ? 'active' : ''; ?>">Sales</a>
         <a href="<?php echo $base_url; ?>/customers/index.php" class="<?php echo $current_dir === 'customers' ? 'active' : ''; ?>">Customers</a>
         <a href="<?php echo $base_url; ?>/payments/add.php" class="<?php echo $current_dir === 'payments' ? 'active' : ''; ?>">Payments</a>
+        <a href="<?php echo $base_url; ?>/accounts/index.php" class="<?php echo $current_dir === 'accounts' ? 'active' : ''; ?>">Accounts</a>
+        <a href="<?php echo $base_url; ?>/expenses/index.php" class="<?php echo $current_dir === 'expenses' ? 'active' : ''; ?>">Expenses</a>
         <a href="<?php echo $base_url; ?>/reports/stock.php" class="<?php echo ($current_dir === 'reports' && $current_page === 'stock.php') ? 'active' : ''; ?>">Stock Report</a>
         <a href="<?php echo $base_url; ?>/reports/sales.php" class="<?php echo ($current_dir === 'reports' && $current_page === 'sales.php') ? 'active' : ''; ?>">Sales Report</a>
         <a href="<?php echo $base_url; ?>/reports/profit.php" class="<?php echo ($current_dir === 'reports' && $current_page === 'profit.php') ? 'active' : ''; ?>">Profit Report</a>

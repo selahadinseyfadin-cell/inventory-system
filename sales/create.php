@@ -4,6 +4,7 @@ require "../config/database.php";
 
 $products = $conn->query("SELECT * FROM products ORDER BY name")->fetchAll();
 $customers = $conn->query("SELECT * FROM customers ORDER BY name")->fetchAll();
+$accounts = $conn->query("SELECT * FROM accounts ORDER BY person_name ASC, account_name ASC")->fetchAll();
 
 $error = "";
 $success = "";
@@ -14,6 +15,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $sale_date = trim($_POST["sale_date"] ?? date("Y-m-d"));
     $amount_paid = isset($_POST["amount_paid"]) && $_POST["amount_paid"] !== '' ? (float)$_POST["amount_paid"] : 0.0;
+    $account_id = (int)($_POST["account_id"] ?? 0);
 
     $product_ids = $_POST["product_id"] ?? [];
     $quantities = $_POST["quantity"] ?? [];
@@ -77,8 +79,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $customer_id = null;
             }
 
-            if ($amount_paid > 0 && $customer_id === null && $amount_paid < $total_sale_amount) {
-                throw new Exception("To record an unpaid balance or customer debt, you must select or register a customer.");
+            if ($amount_paid > 0) {
+                if ($customer_id === null) {
+                    throw new Exception("To record an immediate payment or customer debt, you must select or register a customer.");
+                }
+                if ($account_id <= 0) {
+                    throw new Exception("Please select a receiving money account for the payment of $" . number_format($amount_paid, 2) . ".");
+                }
             }
 
             // 1. Insert master sale record
@@ -148,14 +155,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             // 3. Process payment if amount paid > 0
             if ($amount_paid > 0 && $customer_id !== null) {
-                $sql_pay = "INSERT INTO payments (customer_id, amount, payment_date) VALUES (?, ?, ?)";
+                // Verify receiving account exists
+                $stmt_acc = $conn->prepare("SELECT person_name, account_name FROM accounts WHERE account_id = ?");
+                $stmt_acc->execute([$account_id]);
+                $acc_row = $stmt_acc->fetch();
+                if (!$acc_row) {
+                    throw new Exception("Selected receiving account does not exist.");
+                }
+
+                $c_stmt = $conn->prepare("SELECT name FROM customers WHERE customer_id = ?");
+                $c_stmt->execute([$customer_id]);
+                $c_info = $c_stmt->fetch();
+                $c_name = $c_info ? $c_info["name"] : "Customer #$customer_id";
+
+                $sql_pay = "INSERT INTO payments (customer_id, amount, payment_date, account_id) VALUES (?, ?, ?, ?)";
                 $stmt_pay = $conn->prepare($sql_pay);
-                $stmt_pay->execute([$customer_id, $amount_paid, $sale_date]);
+                $stmt_pay->execute([$customer_id, $amount_paid, $sale_date, $account_id]);
                 $payment_id = $conn->lastInsertId();
 
                 $sql_alloc = "INSERT INTO payment_allocations (payment_id, sale_id, amount) VALUES (?, ?, ?)";
                 $stmt_alloc = $conn->prepare($sql_alloc);
                 $stmt_alloc->execute([$payment_id, $sale_id, $amount_paid]);
+
+                // Automatically create IN transaction in account_transactions
+                $tx_desc = "Payment for Sale #" . $sale_id . " - " . $c_name . " (Payment #" . $payment_id . ")";
+                $sql_tx = "INSERT INTO account_transactions (account_id, transaction_type, amount, transaction_date, description) VALUES (?, 'IN', ?, ?, ?)";
+                $stmt_tx = $conn->prepare($sql_tx);
+                $stmt_tx->execute([$account_id, $amount_paid, $sale_date, $tx_desc]);
             }
 
             $conn->commit();
@@ -282,8 +308,23 @@ require "../includes/header.php";
 
         <div class="form-group">
             <label for="amount_paid">Amount Paid Now ($) (Optional / Partial Payment)</label>
-            <input type="number" step="0.01" min="0" id="amount_paid" name="amount_paid" placeholder="Enter amount paid (leave blank for unpaid credit)">
+            <input type="number" step="0.01" min="0" id="amount_paid" name="amount_paid" placeholder="Enter amount paid (leave blank for unpaid credit)" oninput="toggleAccountField()">
             <small style="color: #64748b;">If paying less than the total, make sure to select or register a customer to track the balance due.</small>
+        </div>
+
+        <div class="form-group" id="accountBox" style="display: none;">
+            <label for="account_id">Receive Payment Into Account *</label>
+            <select name="account_id" id="account_id">
+                <option value="">-- Choose Account / Person --</option>
+                <?php foreach ($accounts as $acc): ?>
+                    <option value="<?php echo $acc["account_id"]; ?>">
+                        <?php echo htmlspecialchars($acc["person_name"] . " — " . $acc["account_name"]); ?>
+                        <?php if (!empty($acc["account_number"])): ?>
+                            (<?php echo htmlspecialchars($acc["account_number"]); ?>)
+                        <?php endif; ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
         </div>
 
         <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 0.5rem; font-size: 1.05rem; padding: 0.75rem;">
@@ -293,6 +334,20 @@ require "../includes/header.php";
 </div>
 
 <script>
+function toggleAccountField() {
+    const amountPaid = parseFloat(document.getElementById("amount_paid").value) || 0;
+    const accountBox = document.getElementById("accountBox");
+    const accountSelect = document.getElementById("account_id");
+
+    if (amountPaid > 0) {
+        accountBox.style.display = "block";
+        accountSelect.setAttribute("required", "required");
+    } else {
+        accountBox.style.display = "none";
+        accountSelect.removeAttribute("required");
+        accountSelect.value = "";
+    }
+}
 function toggleCustomerFields() {
     const mode = document.querySelector('input[name="customer_mode"]:checked').value;
     const existingBox = document.getElementById('existingCustomerBox');
