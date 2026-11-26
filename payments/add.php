@@ -17,7 +17,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $payment_date = trim($_POST["payment_date"] ?? date("Y-m-d"));
 
     if ($customer_id <= 0 || $account_id <= 0 || $amount <= 0 || empty($payment_date)) {
-        $error = "Please select a customer, receiving account, valid payment amount (>0), and date.";
+        $error = $lang['err_payment_validation'];
     } else {
         $conn->beginTransaction();
 
@@ -27,7 +27,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt_acc->execute([$account_id]);
             $account_data = $stmt_acc->fetch();
             if (!$account_data) {
-                throw new Exception("Selected receiving account does not exist.");
+                throw new Exception($lang['err_account_not_found']);
             }
 
             // Get customer details
@@ -66,11 +66,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
 
             if ($total_debt <= 0.0001) {
-                throw new Exception("This customer has no outstanding debt.");
+                throw new Exception($lang['err_no_outstanding_debt']);
             }
 
             if ($amount > ($total_debt + 0.0001)) {
-                throw new Exception("Payment amount ($" . number_format($amount, 2) . ") exceeds total outstanding debt ($" . number_format($total_debt, 2) . ").");
+                throw new Exception(sprintf($lang['err_payment_exceeds_debt'], number_format($amount, 2), number_format($total_debt, 2)));
             }
 
             // 1. Create payment with account_id
@@ -109,7 +109,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             $conn->commit();
             $acc_display = $account_data["person_name"] . " — " . $account_data["account_name"];
-            $success = "Payment of $" . number_format($amount, 2) . " received into " . htmlspecialchars($acc_display) . " and allocated successfully!";
+            $success = sprintf($lang['msg_payment_success'], number_format($amount, 2), htmlspecialchars($acc_display));
             $selected_customer_id = $customer_id;
             $selected_account_id = $account_id;
 
@@ -120,16 +120,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
-$page_title = "Record Payment";
+$page_title = $lang['payments'];
 require "../includes/header.php";
 ?>
 
 <div class="card" style="max-width: 600px; margin: 0 auto;">
     <div class="header-actions">
-        <h2>Record Customer Payment</h2>
+        <h2><?php echo $lang['record_customer_payment']; ?></h2>
         <div>
-            <a href="../customers/index.php" class="btn btn-secondary">Customers List</a>
-            <a href="../accounts/index.php" class="btn btn-secondary">Accounts</a>
+            <a href="../customers/index.php" class="btn btn-secondary"><?php echo $lang['customers_list']; ?></a>
+            <a href="../accounts/index.php" class="btn btn-secondary"><?php echo $lang['accounts']; ?></a>
         </div>
     </div>
 
@@ -143,14 +143,14 @@ require "../includes/header.php";
 
     <?php if (empty($accounts)): ?>
         <div class="alert alert-warning">
-            No money accounts found. Please <a href="../accounts/add.php">add an account</a> first to receive customer payments.
+            <?php echo $lang['err_no_accounts_for_payment']; ?>
         </div>
     <?php else: ?>
         <form method="POST">
             <div class="form-group">
-                <label for="customer_id">Select Customer *</label>
+                <label for="customer_id"><?php echo $lang['customer']; ?> *</label>
                 <select name="customer_id" id="customer_id" required>
-                    <option value="">-- Choose Customer --</option>
+                    <option value=""><?php echo $lang['select_customer']; ?></option>
                     <?php foreach ($customers as $customer): ?>
                         <option value="<?php echo $customer["customer_id"]; ?>" <?php echo ($selected_customer_id === (int)$customer["customer_id"]) ? 'selected' : ''; ?>>
                             <?php echo htmlspecialchars($customer["name"]); ?>
@@ -160,13 +160,13 @@ require "../includes/header.php";
             </div>
 
             <div id="debtBox" style="background: #f1f5f9; padding: 0.75rem; border-radius: 4px; margin-bottom: 1rem;">
-                <strong>Current Debt: </strong><span id="debtDisplay" style="color: #dc2626; font-weight: bold;">$0.00</span>
+                <strong><?php echo $lang['current_debt']; ?>: </strong><span id="debtDisplay" style="color: #dc2626; font-weight: bold;">$0.00</span>
             </div>
 
             <div class="form-group">
-                <label for="account_id">Deposit Into Account / Person *</label>
+                <label for="account_id"><?php echo $lang['deposit_into_account']; ?></label>
                 <select name="account_id" id="account_id" required>
-                    <option value="">-- Choose Receiving Account --</option>
+                    <option value=""><?php echo $lang['select_receiving_account']; ?></option>
                     <?php foreach ($accounts as $acc): ?>
                         <option value="<?php echo $acc["account_id"]; ?>" <?php echo ($selected_account_id === (int)$acc["account_id"]) ? 'selected' : ''; ?>>
                             <?php echo htmlspecialchars($acc["person_name"] . " — " . $acc["account_name"]); ?>
@@ -179,17 +179,17 @@ require "../includes/header.php";
             </div>
 
             <div class="form-group">
-                <label for="amount">Payment Amount ($) *</label>
-                <input type="number" step="0.01" min="0.01" id="amount" name="amount" placeholder="e.g. 500.00" required>
+                <label for="amount"><?php echo $lang['payment_amount']; ?> ($) *</label>
+                <input type="number" step="0.01" min="0.01" id="amount" name="amount" placeholder="<?php echo htmlspecialchars($lang['payment_amount']); ?>" required>
             </div>
 
             <div class="form-group">
-                <label for="payment_date">Payment Date *</label>
+                <label for="payment_date"><?php echo $lang['date']; ?> *</label>
                 <input type="date" id="payment_date" name="payment_date" value="<?php echo date('Y-m-d'); ?>" required>
             </div>
 
             <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 0.5rem; font-size: 1rem; padding: 0.75rem;">
-                Save Payment & Credit Account
+                <?php echo $lang['save_payment_credit']; ?>
             </button>
         </form>
     <?php endif; ?>
@@ -214,7 +214,7 @@ function updateDebt() {
             debtDisplay.textContent = "$" + num.toFixed(2);
         })
         .catch(() => {
-            debtDisplay.textContent = "Error fetching debt";
+            debtDisplay.textContent = <?php echo json_encode($lang['err_fetching_debt']); ?>;
         });
 }
 

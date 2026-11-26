@@ -10,7 +10,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $description = trim($_POST["description"] ?? "");
 
     if ($name === "" || $unit === "") {
-        $error = "Product name and unit are required.";
+        $error = $lang['err_product_required'];
     } else {
         try {
             $sql = "INSERT INTO products (name, unit, description) VALUES (?, ?, ?)";
@@ -20,19 +20,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             header("Location: index.php?msg=added");
             exit;
         } catch (PDOException $e) {
-            $error = "Failed to add product. Product name may already exist.";
+            $error = $lang['err_product_add_failed'];
         }
     }
 }
 
-$page_title = "Add Product";
+$page_title = $lang['add_product'];
 require "../includes/header.php";
 ?>
 
 <div class="card" style="max-width: 600px; margin: 0 auto;">
     <div class="header-actions">
-        <h2>Add New Product</h2>
-        <a href="index.php" class="btn btn-secondary">Back to Products</a>
+        <h2><?php echo $lang['add_new_product']; ?></h2>
+        <a href="index.php" class="btn btn-secondary"><?php echo $lang['back_to_products']; ?></a>
     </div>
 
     <?php if (!empty($error)): ?>
@@ -41,21 +41,21 @@ require "../includes/header.php";
 
     <form method="POST">
         <div class="form-group">
-            <label for="name">Product Name *</label>
-            <input type="text" id="name" name="name" placeholder="e.g. Flour, Biscuit, Coca-Cola" required autofocus>
+            <label for="name"><?php echo $lang['product_name']; ?> *</label>
+            <input type="text" id="name" name="name" placeholder="<?php echo htmlspecialchars($lang['product_placeholder']); ?>" required autofocus>
         </div>
 
         <div class="form-group">
-            <label for="unit">Unit of Measure *</label>
-            <input type="text" id="unit" name="unit" placeholder="e.g. piece, kg, bottle, box" required>
+            <label for="unit"><?php echo $lang['unit_of_measure']; ?> *</label>
+            <input type="text" id="unit" name="unit" placeholder="<?php echo htmlspecialchars($lang['unit_placeholder']); ?>" required>
         </div>
 
         <div class="form-group">
-            <label for="description">Description</label>
-            <textarea id="description" name="description" placeholder="Optional notes or details"></textarea>
+            <label for="description"><?php echo $lang['description']; ?></label>
+            <textarea id="description" name="description" placeholder="<?php echo htmlspecialchars($lang['desc_placeholder']); ?>"></textarea>
         </div>
 
-        <button type="submit" class="btn btn-success">Save Product</button>
+        <button type="submit" class="btn btn-success"><?php echo $lang['save_product']; ?></button>
     </form>
 </div>
 

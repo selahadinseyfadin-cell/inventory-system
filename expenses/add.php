@@ -14,7 +14,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $expense_date = trim($_POST["expense_date"] ?? date("Y-m-d"));
 
     if ($account_id <= 0 || empty($description) || $amount <= 0 || empty($expense_date)) {
-        $error = "Please choose an account, enter a valid description, amount (>0), and date.";
+        $error = $lang['err_expense_validation'];
     } else {
         $conn->beginTransaction();
 
@@ -25,7 +25,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $acc = $stmt_chk->fetch();
 
             if (!$acc) {
-                throw new Exception("Selected account not found.");
+                throw new Exception($lang['err_account_not_found']);
             }
 
             // 1. Insert into expenses
@@ -46,19 +46,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         } catch (Exception $e) {
             $conn->rollBack();
-            $error = "Failed to record expense: " . $e->getMessage();
+            $error = sprintf($lang['err_expense_add_failed'], $e->getMessage());
         }
     }
 }
 
-$page_title = "Record Expense";
+$page_title = $lang['record_expense'];
 require "../includes/header.php";
 ?>
 
 <div class="card" style="max-width: 600px; margin: 0 auto;">
     <div class="header-actions">
-        <h2>Record Business Expense</h2>
-        <a href="index.php" class="btn btn-secondary">Back to Expenses</a>
+        <h2><?php echo $lang['record_expense']; ?></h2>
+        <a href="index.php" class="btn btn-secondary"><?php echo $lang['back_to_expenses']; ?></a>
     </div>
 
     <?php if (!empty($error)): ?>
@@ -67,14 +67,14 @@ require "../includes/header.php";
 
     <?php if (empty($accounts)): ?>
         <div class="alert alert-warning">
-            No money accounts found. Please <a href="../accounts/add.php">create an account</a> first before recording an expense.
+            <?php echo $lang['err_no_accounts_for_expense']; ?>
         </div>
     <?php else: ?>
         <form method="POST">
             <div class="form-group">
-                <label for="account_id">Pay From Account *</label>
+                <label for="account_id"><?php echo $lang['paid_from_account']; ?> *</label>
                 <select name="account_id" id="account_id" required>
-                    <option value="">-- Choose Account / Person --</option>
+                    <option value=""><?php echo $lang['select_account']; ?></option>
                     <?php foreach ($accounts as $acc): ?>
                         <option value="<?php echo $acc["account_id"]; ?>" <?php echo ($selected_account_id === (int)$acc["account_id"]) ? 'selected' : ''; ?>>
                             <?php echo htmlspecialchars($acc["person_name"] . " — " . $acc["account_name"]); ?>
@@ -87,22 +87,22 @@ require "../includes/header.php";
             </div>
 
             <div class="form-group">
-                <label for="description">Expense Description / Purpose *</label>
-                <input type="text" name="description" id="description" placeholder="e.g. Rent, Electricity, Transportation, Packaging" value="<?php echo htmlspecialchars($_POST["description"] ?? ''); ?>" required autofocus>
+                <label for="description"><?php echo $lang['expense_purpose']; ?> *</label>
+                <input type="text" name="description" id="description" placeholder="<?php echo htmlspecialchars($lang['expense_desc_placeholder']); ?>" value="<?php echo htmlspecialchars($_POST["description"] ?? ''); ?>" required autofocus>
             </div>
 
             <div class="form-group">
-                <label for="amount">Amount ($) *</label>
+                <label for="amount"><?php echo $lang['amount']; ?> ($) *</label>
                 <input type="number" step="0.01" min="0.01" name="amount" id="amount" placeholder="0.00" value="<?php echo htmlspecialchars($_POST["amount"] ?? ''); ?>" required>
             </div>
 
             <div class="form-group">
-                <label for="expense_date">Expense Date *</label>
+                <label for="expense_date"><?php echo $lang['date']; ?> *</label>
                 <input type="date" name="expense_date" id="expense_date" value="<?php echo htmlspecialchars($_POST["expense_date"] ?? date('Y-m-d')); ?>" required>
             </div>
 
             <button type="submit" class="btn btn-warning" style="width: 100%; margin-top: 0.5rem; font-size: 1rem; padding: 0.75rem;">
-                Save Expense & Debit Account
+                <?php echo $lang['save_expense_debit']; ?>
             </button>
         </form>
     <?php endif; ?>

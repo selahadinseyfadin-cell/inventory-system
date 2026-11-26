@@ -14,7 +14,7 @@ $stmt->execute([$account_id]);
 $account = $stmt->fetch();
 
 if (!$account) {
-    die("Account not found.");
+    die($lang['err_account_not_found']);
 }
 
 $from_date = trim($_GET["from_date"] ?? "");
@@ -66,58 +66,58 @@ foreach ($processed_tx as $tx) {
 // Order displayed transactions newest first for easier viewing
 $displayed_tx = array_reverse($displayed_tx);
 
-$page_title = $account["person_name"] . " - " . $account["account_name"] . " Statement";
+$page_title = sprintf($lang['statement_title'], $account["person_name"], $account["account_name"]);
 require "../includes/header.php";
 ?>
 
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-card-top">
-            <h4>Current Balance</h4>
+            <h4><?php echo $lang['current_balance']; ?></h4>
             <div class="stat-icon green">💰</div>
         </div>
         <div>
             <div class="stat-value" style="color: <?php echo $current_balance >= 0 ? 'var(--success)' : 'var(--danger)'; ?>;">
                 $<?php echo number_format($current_balance, 2); ?>
             </div>
-            <div class="stat-desc">Opening ($<?php echo number_format($account["opening_balance"], 2); ?>) + IN - OUT</div>
+            <div class="stat-desc"><?php echo $lang['opening_balance']; ?> ($<?php echo number_format($account["opening_balance"], 2); ?>) + IN - OUT</div>
         </div>
     </div>
 
     <div class="stat-card">
         <div class="stat-card-top">
-            <h4>Total Inflows (IN)</h4>
+            <h4><?php echo $lang['total_inflows']; ?></h4>
             <div class="stat-icon blue">📥</div>
         </div>
         <div>
             <div class="stat-value" style="color: var(--success);">
                 +$<?php echo number_format($total_in_all, 2); ?>
             </div>
-            <div class="stat-desc">Customer payments received</div>
+            <div class="stat-desc"><?php echo $lang['inflows_desc']; ?></div>
         </div>
     </div>
 
     <div class="stat-card">
         <div class="stat-card-top">
-            <h4>Total Outflows (OUT)</h4>
+            <h4><?php echo $lang['total_outflows']; ?></h4>
             <div class="stat-icon red">📤</div>
         </div>
         <div>
             <div class="stat-value" style="color: var(--danger);">
                 -$<?php echo number_format($total_out_all, 2); ?>
             </div>
-            <div class="stat-desc">Expenses paid from account</div>
+            <div class="stat-desc"><?php echo $lang['outflows_desc']; ?></div>
         </div>
     </div>
 
     <div class="stat-card">
         <div class="stat-card-top">
-            <h4>Opening Balance</h4>
+            <h4><?php echo $lang['opening_balance']; ?></h4>
             <div class="stat-icon amber">🏦</div>
         </div>
         <div>
             <div class="stat-value">$<?php echo number_format($account["opening_balance"], 2); ?></div>
-            <div class="stat-desc">Initial starting balance</div>
+            <div class="stat-desc"><?php echo $lang['starting_funds_desc']; ?></div>
         </div>
     </div>
 </div>
@@ -125,35 +125,35 @@ require "../includes/header.php";
 <div class="card">
     <div class="header-actions">
         <div>
-            <h2>Statement: <?php echo htmlspecialchars($account["person_name"]); ?> — <?php echo htmlspecialchars($account["account_name"]); ?></h2>
+            <h2><?php echo sprintf($lang['statement_title'], htmlspecialchars($account["person_name"]), htmlspecialchars($account["account_name"])); ?></h2>
             <?php if (!empty($account["account_number"])): ?>
                 <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.15rem;">
-                    <strong>Account No:</strong> <?php echo htmlspecialchars($account["account_number"]); ?>
+                    <strong><?php echo $lang['account_number']; ?>:</strong> <?php echo htmlspecialchars($account["account_number"]); ?>
                 </p>
             <?php endif; ?>
         </div>
         <div>
-            <a href="../payments/add.php" class="btn btn-sm btn-success">+ Record Payment</a>
-            <a href="../expenses/add.php?account_id=<?php echo $account["account_id"]; ?>" class="btn btn-sm btn-warning">- Record Expense</a>
-            <a href="index.php" class="btn btn-sm btn-secondary">All Accounts</a>
+            <a href="../payments/add.php" class="btn btn-sm btn-success">+ <?php echo $lang['receive_payment']; ?></a>
+            <a href="../expenses/add.php?account_id=<?php echo $account["account_id"]; ?>" class="btn btn-sm btn-warning">- <?php echo $lang['record_expense']; ?></a>
+            <a href="index.php" class="btn btn-sm btn-secondary"><?php echo $lang['all_accounts']; ?></a>
         </div>
     </div>
 
     <form method="GET" class="filter-bar">
         <input type="hidden" name="id" value="<?php echo $account_id; ?>">
         <div class="filter-group">
-            <label for="from_date">From Date</label>
+            <label for="from_date"><?php echo $lang['from_date']; ?></label>
             <input type="date" id="from_date" name="from_date" value="<?php echo htmlspecialchars($from_date); ?>">
         </div>
 
         <div class="filter-group">
-            <label for="to_date">To Date</label>
+            <label for="to_date"><?php echo $lang['to_date']; ?></label>
             <input type="date" id="to_date" name="to_date" value="<?php echo htmlspecialchars($to_date); ?>">
         </div>
 
-        <button type="submit" class="btn btn-sm">Filter</button>
+        <button type="submit" class="btn btn-sm"><?php echo $lang['filter']; ?></button>
         <?php if (!empty($from_date) || !empty($to_date)): ?>
-            <a href="view.php?id=<?php echo $account_id; ?>" class="btn btn-sm btn-secondary">Reset</a>
+            <a href="view.php?id=<?php echo $account_id; ?>" class="btn btn-sm btn-secondary"><?php echo $lang['reset']; ?></a>
         <?php endif; ?>
     </form>
 
@@ -161,38 +161,38 @@ require "../includes/header.php";
         <table class="data-table responsive-cards">
             <thead>
                 <tr>
-                    <th>Tx #</th>
-                    <th>Date</th>
-                    <th>Type</th>
-                    <th>Description</th>
-                    <th>Amount</th>
-                    <th>Balance After</th>
+                    <th><?php echo $lang['tx_no']; ?></th>
+                    <th><?php echo $lang['date']; ?></th>
+                    <th><?php echo $lang['type']; ?></th>
+                    <th><?php echo $lang['description']; ?></th>
+                    <th><?php echo $lang['amount']; ?></th>
+                    <th><?php echo $lang['balance_after']; ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($displayed_tx)): ?>
                     <tr>
                         <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">
-                            No transactions recorded for this period.
+                            <?php echo $lang['no_transactions_period']; ?>
                         </td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($displayed_tx as $tx): ?>
                         <tr>
-                            <td data-label="Tx #">#<?php echo $tx["transaction_id"]; ?></td>
-                            <td data-label="Date"><?php echo htmlspecialchars($tx["transaction_date"]); ?></td>
-                            <td data-label="Type">
+                            <td data-label="<?php echo htmlspecialchars($lang['tx_no']); ?>">#<?php echo $tx["transaction_id"]; ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['date']); ?>"><?php echo htmlspecialchars($tx["transaction_date"]); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['type']); ?>">
                                 <?php if ($tx["transaction_type"] === 'IN'): ?>
-                                    <span class="badge badge-success">IN (Received)</span>
+                                    <span class="badge badge-success"><?php echo $lang['badge_in']; ?></span>
                                 <?php else: ?>
-                                    <span class="badge badge-danger">OUT (Spent)</span>
+                                    <span class="badge badge-danger"><?php echo $lang['badge_out']; ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td data-label="Description"><?php echo htmlspecialchars($tx["description"] ?? '-'); ?></td>
-                            <td data-label="Amount" style="font-weight: 600; color: <?php echo $tx["transaction_type"] === 'IN' ? 'var(--success)' : 'var(--danger)'; ?>;">
+                            <td data-label="<?php echo htmlspecialchars($lang['description']); ?>"><?php echo htmlspecialchars($tx["description"] ?? '-'); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['amount']); ?>" style="font-weight: 600; color: <?php echo $tx["transaction_type"] === 'IN' ? 'var(--success)' : 'var(--danger)'; ?>;">
                                 <?php echo $tx["transaction_type"] === 'IN' ? '+' : '-'; ?>$<?php echo number_format($tx["amount"], 2); ?>
                             </td>
-                            <td data-label="Balance After" style="font-weight: 600;">
+                            <td data-label="<?php echo htmlspecialchars($lang['balance_after']); ?>" style="font-weight: 600;">
                                 $<?php echo number_format($tx["running_balance"], 2); ?>
                             </td>
                         </tr>

@@ -13,7 +13,7 @@ $stmt->execute([$product_id]);
 $product = $stmt->fetch();
 
 if (!$product) {
-    die("Product not found.");
+    die($lang['err_product_not_found']);
 }
 
 $error = "";
@@ -25,7 +25,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $description = trim($_POST["description"] ?? "");
 
     if ($name === "" || $unit === "") {
-        $error = "Name and Unit are required.";
+        $error = $lang['err_product_required'];
     } else {
         try {
             $sql = "UPDATE products SET name = ?, unit = ?, description = ? WHERE product_id = ?";
@@ -35,19 +35,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             header("Location: index.php?msg=updated");
             exit;
         } catch (PDOException $e) {
-            $error = "Failed to update product. Name may already exist.";
+            $error = $lang['err_product_update_failed'];
         }
     }
 }
 
-$page_title = "Edit Product";
+$page_title = $lang['edit_product'];
 require "../includes/header.php";
 ?>
 
 <div class="card" style="max-width: 600px; margin: 0 auto;">
     <div class="header-actions">
-        <h2>Edit Product</h2>
-        <a href="index.php" class="btn btn-secondary">Back to Products</a>
+        <h2><?php echo $lang['edit_product']; ?></h2>
+        <a href="index.php" class="btn btn-secondary"><?php echo $lang['back_to_products']; ?></a>
     </div>
 
     <?php if (!empty($error)): ?>
@@ -56,21 +56,21 @@ require "../includes/header.php";
 
     <form method="POST">
         <div class="form-group">
-            <label for="name">Product Name *</label>
+            <label for="name"><?php echo $lang['product_name']; ?> *</label>
             <input type="text" id="name" name="name" value="<?php echo htmlspecialchars($product["name"]); ?>" required>
         </div>
 
         <div class="form-group">
-            <label for="unit">Unit of Measure (e.g. piece, kg, bottle, box) *</label>
+            <label for="unit"><?php echo $lang['unit_of_measure']; ?> *</label>
             <input type="text" id="unit" name="unit" value="<?php echo htmlspecialchars($product["unit"]); ?>" required>
         </div>
 
         <div class="form-group">
-            <label for="description">Description</label>
+            <label for="description"><?php echo $lang['description']; ?></label>
             <textarea id="description" name="description"><?php echo htmlspecialchars($product["description"] ?? ""); ?></textarea>
         </div>
 
-        <button type="submit" class="btn">Update Product</button>
+        <button type="submit" class="btn"><?php echo $lang['update_product']; ?></button>
     </form>
 </div>
 

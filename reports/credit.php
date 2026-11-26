@@ -17,6 +17,27 @@ $sql = "SELECT
             ), 0) AS total_invoiced,
             COALESCE((
                 SELECT SUM(pa.amount)
+                FROM payment_allocations pa
+                WHERE pa.sale_id = s.sale_id
+                WHERE s.customer_id = c.customer_id
+            ), 0) AS total_paid
+        FROM customers c
+        ORDER BY c.name ASC";
+
+// Note: Ensure the subquery is correct
+$sql = "SELECT 
+            c.customer_id,
+            c.name,
+            c.phone,
+            c.address,
+            COALESCE((
+                SELECT SUM(si.quantity * si.selling_price)
+                FROM sales s
+                JOIN sale_items si ON s.sale_id = si.sale_id
+                WHERE s.customer_id = c.customer_id
+            ), 0) AS total_invoiced,
+            COALESCE((
+                SELECT SUM(pa.amount)
                 FROM sales s
                 JOIN payment_allocations pa ON s.sale_id = pa.sale_id
                 WHERE s.customer_id = c.customer_id
@@ -52,55 +73,55 @@ foreach ($customers as $c) {
     $total_debt_all += $debt;
 }
 
-$page_title = "Customer Debt Report";
+$page_title = $lang['customer_debt'];
 require "../includes/header.php";
 ?>
 
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-card-top">
-            <h4>Total Invoiced</h4>
+            <h4><?php echo $lang['total_invoiced']; ?></h4>
             <div class="stat-icon blue">📋</div>
         </div>
         <div>
             <div class="stat-value">$<?php echo number_format($total_invoiced_all, 2); ?></div>
-            <div class="stat-desc">Total billed to customers</div>
+            <div class="stat-desc"><?php echo $lang['total_invoiced']; ?></div>
         </div>
     </div>
 
     <div class="stat-card">
         <div class="stat-card-top">
-            <h4>Total Paid</h4>
+            <h4><?php echo $lang['total_paid']; ?></h4>
             <div class="stat-icon green">💵</div>
         </div>
         <div>
             <div class="stat-value">$<?php echo number_format($total_paid_all, 2); ?></div>
-            <div class="stat-desc">Payments allocated</div>
+            <div class="stat-desc"><?php echo $lang['payments_received_desc']; ?></div>
         </div>
     </div>
 
     <div class="stat-card">
         <div class="stat-card-top">
-            <h4>Outstanding Receivables</h4>
+            <h4><?php echo $lang['unpaid_receivables']; ?></h4>
             <div class="stat-icon red">⚠️</div>
         </div>
         <div>
             <div class="stat-value" style="color: var(--danger);">$<?php echo number_format($total_debt_all, 2); ?></div>
-            <div class="stat-desc">Total unpaid debt balance</div>
+            <div class="stat-desc"><?php echo $lang['customer_balances_due_desc']; ?></div>
         </div>
     </div>
 </div>
 
 <div class="card">
     <div class="header-actions">
-        <h2>Customer Debt & Receivables</h2>
+        <h2><?php echo $lang['customer_debt_receivables']; ?></h2>
         <div>
             <?php if ($show_debt_only): ?>
-                <a href="credit.php" class="btn btn-sm btn-secondary">Show All Customers</a>
+                <a href="credit.php" class="btn btn-sm btn-secondary"><?php echo $lang['show_all_customers']; ?></a>
             <?php else: ?>
-                <a href="credit.php?debt_only=1" class="btn btn-sm btn-warning">Show Only Debtors</a>
+                <a href="credit.php?debt_only=1" class="btn btn-sm btn-warning"><?php echo $lang['show_only_debtors']; ?></a>
             <?php endif; ?>
-            <a href="../payments/add.php" class="btn btn-sm btn-success">+ Record Payment</a>
+            <a href="../payments/add.php" class="btn btn-sm btn-success">+ <?php echo $lang['receive_payment']; ?></a>
         </div>
     </div>
 
@@ -108,46 +129,46 @@ require "../includes/header.php";
         <table class="data-table responsive-cards">
             <thead>
                 <tr>
-                    <th>Customer Name</th>
-                    <th>Phone</th>
-                    <th>Address</th>
-                    <th>Total Invoiced</th>
-                    <th>Total Paid</th>
-                    <th>Debt Balance</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th><?php echo $lang['customer_name']; ?></th>
+                    <th><?php echo $lang['phone']; ?></th>
+                    <th><?php echo $lang['address']; ?></th>
+                    <th><?php echo $lang['total_invoiced']; ?></th>
+                    <th><?php echo $lang['total_paid']; ?></th>
+                    <th><?php echo $lang['debt_balance']; ?></th>
+                    <th><?php echo $lang['status']; ?></th>
+                    <th><?php echo $lang['action']; ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($report_data)): ?>
                     <tr>
-                        <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;">No customer records matching this filter.</td>
+                        <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 1.5rem 0;"><?php echo $lang['no_customers_filter']; ?></td>
                     </tr>
                 <?php else: ?>
                 <?php foreach ($report_data as $row): ?>
                     <tr>
-                        <td data-label="Customer">
+                        <td data-label="<?php echo htmlspecialchars($lang['customer']); ?>">
                             <a href="../customers/view.php?id=<?php echo $row["customer_id"]; ?>" style="font-weight: 600; color: var(--primary);">
                                 <?php echo htmlspecialchars($row["name"]); ?>
                             </a>
                         </td>
-                        <td data-label="Phone"><?php echo htmlspecialchars($row["phone"] ?? '-'); ?></td>
-                        <td data-label="Address"><?php echo htmlspecialchars($row["address"] ?? '-'); ?></td>
-                        <td data-label="Total Invoiced">$<?php echo number_format($row["total_invoiced"], 2); ?></td>
-                        <td data-label="Total Paid">$<?php echo number_format($row["total_paid"], 2); ?></td>
-                        <td data-label="Debt Balance" style="font-weight: bold; color: <?php echo $row["debt"] > 0 ? 'var(--danger)' : 'var(--success)'; ?>;">
+                        <td data-label="<?php echo htmlspecialchars($lang['phone']); ?>"><?php echo htmlspecialchars($row["phone"] ?? '-'); ?></td>
+                        <td data-label="<?php echo htmlspecialchars($lang['address']); ?>"><?php echo htmlspecialchars($row["address"] ?? '-'); ?></td>
+                        <td data-label="<?php echo htmlspecialchars($lang['total_invoiced']); ?>">$<?php echo number_format($row["total_invoiced"], 2); ?></td>
+                        <td data-label="<?php echo htmlspecialchars($lang['total_paid']); ?>">$<?php echo number_format($row["total_paid"], 2); ?></td>
+                        <td data-label="<?php echo htmlspecialchars($lang['debt_balance']); ?>" style="font-weight: bold; color: <?php echo $row["debt"] > 0 ? 'var(--danger)' : 'var(--success)'; ?>;">
                             $<?php echo number_format($row["debt"], 2); ?>
                         </td>
-                        <td data-label="Status">
+                        <td data-label="<?php echo htmlspecialchars($lang['status']); ?>">
                             <?php if ($row["debt"] > 0.001): ?>
-                                <span class="badge badge-danger">Has Debt</span>
+                                <span class="badge badge-danger"><?php echo $lang['badge_has_debt']; ?></span>
                             <?php else: ?>
-                                <span class="badge badge-success">Clear</span>
+                                <span class="badge badge-success"><?php echo $lang['badge_clear']; ?></span>
                             <?php endif; ?>
                         </td>
-                        <td data-label="Action">
-                            <a href="../payments/add.php?customer_id=<?php echo $row["customer_id"]; ?>" class="btn btn-sm btn-success">Pay</a>
-                            <a href="../customers/view.php?id=<?php echo $row["customer_id"]; ?>" class="btn btn-sm btn-secondary">Ledger</a>
+                        <td data-label="<?php echo htmlspecialchars($lang['action']); ?>">
+                            <a href="../payments/add.php?customer_id=<?php echo $row["customer_id"]; ?>" class="btn btn-sm btn-success"><?php echo $lang['pay']; ?></a>
+                            <a href="../customers/view.php?id=<?php echo $row["customer_id"]; ?>" class="btn btn-sm btn-secondary"><?php echo $lang['ledger']; ?></a>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -155,10 +176,10 @@ require "../includes/header.php";
             </tbody>
             <tfoot>
                 <tr>
-                    <td data-label="Total Invoiced" colspan="3" style="text-align: right;"><strong>Totals:</strong></td>
-                    <td data-label="Total Invoiced"><strong>$<?php echo number_format($total_invoiced_all, 2); ?></strong></td>
-                    <td data-label="Total Paid"><strong>$<?php echo number_format($total_paid_all, 2); ?></strong></td>
-                    <td data-label="Total Debt" style="color: var(--danger);">
+                    <td data-label="<?php echo htmlspecialchars($lang['totals']); ?>" colspan="3" style="text-align: right;"><strong><?php echo $lang['totals']; ?>:</strong></td>
+                    <td data-label="<?php echo htmlspecialchars($lang['total_invoiced']); ?>"><strong>$<?php echo number_format($total_invoiced_all, 2); ?></strong></td>
+                    <td data-label="<?php echo htmlspecialchars($lang['total_paid']); ?>"><strong>$<?php echo number_format($total_paid_all, 2); ?></strong></td>
+                    <td data-label="<?php echo htmlspecialchars($lang['outstanding_debt']); ?>" style="color: var(--danger);">
                         <strong>$<?php echo number_format($total_debt_all, 2); ?></strong>
                     </td>
                     <td data-label="" colspan="2"></td>

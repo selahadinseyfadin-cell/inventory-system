@@ -13,7 +13,7 @@ $stmt->execute([$customer_id]);
 $customer = $stmt->fetch();
 
 if (!$customer) {
-    die("Customer not found.");
+    die($lang['err_customer_not_found']);
 }
 
 $sql = "SELECT
@@ -51,43 +51,43 @@ $total_invoiced = 0;
 $total_paid = 0;
 $total_debt = 0;
 
-$page_title = "Customer: " . $customer["name"];
+$page_title = sprintf($lang['customer_ledger_title'], $customer["name"]);
 require "../includes/header.php";
 ?>
 
 <div class="card">
     <div class="header-actions">
-        <h2>Customer Ledger: <?php echo htmlspecialchars($customer["name"]); ?></h2>
+        <h2><?php echo sprintf($lang['customer_ledger_title'], htmlspecialchars($customer["name"])); ?></h2>
         <div>
-            <a href="../payments/add.php?customer_id=<?php echo $customer["customer_id"]; ?>" class="btn btn-success btn-sm">+ Record Payment</a>
-            <a href="index.php" class="btn btn-secondary btn-sm">Back to Customers</a>
+            <a href="../payments/add.php?customer_id=<?php echo $customer["customer_id"]; ?>" class="btn btn-success btn-sm">+ <?php echo $lang['receive_payment']; ?></a>
+            <a href="index.php" class="btn btn-secondary btn-sm"><?php echo $lang['back_to_customers']; ?></a>
         </div>
     </div>
 
     <div style="background: #f8fafc; padding: 1rem; border-radius: 6px; margin-bottom: 1.5rem; display: flex; gap: 1.5rem; flex-wrap: wrap; border: 1px solid #e2e8f0;">
-        <div><strong>Phone:</strong> <?php echo htmlspecialchars($customer["phone"] ?? 'N/A'); ?></div>
-        <div><strong>Address:</strong> <?php echo htmlspecialchars($customer["address"] ?? 'N/A'); ?></div>
-        <div><strong>Customer Since:</strong> <?php echo htmlspecialchars(date('Y-m-d', strtotime($customer["created_at"]))); ?></div>
+        <div><strong><?php echo $lang['phone']; ?>:</strong> <?php echo htmlspecialchars($customer["phone"] ?? '-'); ?></div>
+        <div><strong><?php echo $lang['address']; ?>:</strong> <?php echo htmlspecialchars($customer["address"] ?? '-'); ?></div>
+        <div><strong><?php echo $lang['customer_since']; ?>:</strong> <?php echo htmlspecialchars(date('Y-m-d', strtotime($customer["created_at"]))); ?></div>
     </div>
 
-    <h3>Sales Invoices</h3>
+    <h3><?php echo $lang['sales_invoices']; ?></h3>
     <div class="table-responsive" style="margin-bottom: 2rem;">
         <table class="data-table responsive-cards">
             <thead>
                 <tr>
-                    <th>Sale ID</th>
-                    <th>Date</th>
-                    <th>Total Invoiced</th>
-                    <th>Total Paid</th>
-                    <th>Balance Due</th>
-                    <th>Status</th>
-                    <th>Action</th>
+                    <th><?php echo $lang['sale_id']; ?></th>
+                    <th><?php echo $lang['date']; ?></th>
+                    <th><?php echo $lang['total_invoiced']; ?></th>
+                    <th><?php echo $lang['total_paid']; ?></th>
+                    <th><?php echo $lang['balance_due']; ?></th>
+                    <th><?php echo $lang['status']; ?></th>
+                    <th><?php echo $lang['action']; ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($sales)): ?>
                     <tr>
-                        <td colspan="7" style="text-align: center; color: #64748b;">No sales records found for this customer.</td>
+                        <td colspan="7" style="text-align: center; color: #64748b;"><?php echo $lang['no_sales_customer']; ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($sales as $sale): 
@@ -97,22 +97,22 @@ require "../includes/header.php";
                         $total_debt += $remaining;
                     ?>
                         <tr>
-                            <td data-label="Sale ID"><strong>#<?php echo $sale["sale_id"]; ?></strong></td>
-                            <td data-label="Date"><?php echo htmlspecialchars($sale["sale_date"]); ?></td>
-                            <td data-label="Total Invoiced">$<?php echo number_format($sale["total"], 2); ?></td>
-                            <td data-label="Total Paid">$<?php echo number_format($sale["paid"], 2); ?></td>
-                            <td data-label="Balance Due"><strong>$<?php echo number_format($remaining, 2); ?></strong></td>
-                            <td data-label="Status">
+                            <td data-label="<?php echo htmlspecialchars($lang['sale_id']); ?>"><strong>#<?php echo $sale["sale_id"]; ?></strong></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['date']); ?>"><?php echo htmlspecialchars($sale["sale_date"]); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['total_invoiced']); ?>">$<?php echo number_format($sale["total"], 2); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['total_paid']); ?>">$<?php echo number_format($sale["paid"], 2); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['balance_due']); ?>"><strong>$<?php echo number_format($remaining, 2); ?></strong></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['status']); ?>">
                                 <?php if ($remaining <= 0.001): ?>
-                                    <span class="badge badge-success">Paid</span>
+                                    <span class="badge badge-success"><?php echo $lang['badge_paid']; ?></span>
                                 <?php elseif ($sale["paid"] > 0): ?>
-                                    <span class="badge badge-warning">Partial</span>
+                                    <span class="badge badge-warning"><?php echo $lang['badge_partial']; ?></span>
                                 <?php else: ?>
-                                    <span class="badge badge-danger">Unpaid</span>
+                                    <span class="badge badge-danger"><?php echo $lang['badge_unpaid']; ?></span>
                                 <?php endif; ?>
                             </td>
-                            <td data-label="Action">
-                                <a href="../sales/view.php?id=<?php echo $sale["sale_id"]; ?>" class="btn btn-sm btn-secondary">View Sale</a>
+                            <td data-label="<?php echo htmlspecialchars($lang['action']); ?>">
+                                <a href="../sales/view.php?id=<?php echo $sale["sale_id"]; ?>" class="btn btn-sm btn-secondary"><?php echo $lang['view_sale']; ?></a>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -120,39 +120,39 @@ require "../includes/header.php";
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="2" style="text-align: right;"><strong>Totals:</strong></td>
+                    <td colspan="2" style="text-align: right;"><strong><?php echo $lang['totals']; ?>:</strong></td>
                     <td><strong>$<?php echo number_format($total_invoiced, 2); ?></strong></td>
                     <td><strong>$<?php echo number_format($total_paid, 2); ?></strong></td>
                     <td colspan="3" style="color: <?php echo $total_debt > 0 ? '#dc2626' : '#16a34a'; ?>; font-size: 1.05rem;">
-                        <strong>Outstanding Debt: $<?php echo number_format($total_debt, 2); ?></strong>
+                        <strong><?php echo $lang['outstanding_debt']; ?>: $<?php echo number_format($total_debt, 2); ?></strong>
                     </td>
                 </tr>
             </tfoot>
         </table>
     </div>
 
-    <h3>Payment Receipts</h3>
+    <h3><?php echo $lang['payment_receipts']; ?></h3>
     <div class="table-responsive">
         <table class="data-table responsive-cards">
             <thead>
                 <tr>
-                    <th>Payment #</th>
-                    <th>Date</th>
-                    <th>Received Into Account</th>
-                    <th>Amount</th>
+                    <th><?php echo $lang['payment_no']; ?></th>
+                    <th><?php echo $lang['date']; ?></th>
+                    <th><?php echo $lang['received_into_account']; ?></th>
+                    <th><?php echo $lang['amount']; ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($payments)): ?>
                     <tr>
-                        <td colspan="4" style="text-align: center; color: #64748b;">No payment entries on file.</td>
+                        <td colspan="4" style="text-align: center; color: #64748b;"><?php echo $lang['no_payments_customer']; ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($payments as $p): ?>
                         <tr>
-                            <td data-label="Payment #">#<?php echo $p["payment_id"]; ?></td>
-                            <td data-label="Date"><?php echo htmlspecialchars($p["payment_date"]); ?></td>
-                            <td data-label="Received Into">
+                            <td data-label="<?php echo htmlspecialchars($lang['payment_no']); ?>">#<?php echo $p["payment_id"]; ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['date']); ?>"><?php echo htmlspecialchars($p["payment_date"]); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['received_into']); ?>">
                                 <?php if (!empty($p["person_name"])): ?>
                                     <a href="../accounts/view.php?id=<?php echo $p["account_id"]; ?>" style="font-weight: 600; color: var(--primary);">
                                         <?php echo htmlspecialchars($p["person_name"] . " — " . $p["account_name"]); ?>
@@ -161,7 +161,7 @@ require "../includes/header.php";
                                     <span style="color: var(--text-muted);">-</span>
                                 <?php endif; ?>
                             </td>
-                            <td data-label="Amount"><strong>$<?php echo number_format($p["amount"], 2); ?></strong></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['amount']); ?>"><strong>$<?php echo number_format($p["amount"], 2); ?></strong></td>
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>

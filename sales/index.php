@@ -30,34 +30,34 @@ $stmt = $conn->prepare($sql);
 $stmt->execute();
 $sales = $stmt->fetchAll();
 
-$page_title = "Sales";
+$page_title = $lang['sales'];
 require "../includes/header.php";
 ?>
 
 <div class="card">
     <div class="header-actions">
-        <h2>Sales Transactions</h2>
-        <a href="create.php" class="btn btn-success">+ Record New Sale</a>
+        <h2><?php echo $lang['sales_transactions_title']; ?></h2>
+        <a href="create.php" class="btn btn-success">+ <?php echo $lang['record_new_sale']; ?></a>
     </div>
 
     <div class="table-responsive">
         <table class="data-table responsive-cards">
             <thead>
                 <tr>
-                    <th>Sale ID</th>
-                    <th>Date</th>
-                    <th>Customer</th>
-                    <th>Items</th>
-                    <th>Revenue</th>
-                    <th>Profit</th>
-                    <th>Payment Status</th>
-                    <th>Action</th>
+                    <th><?php echo $lang['sale_id']; ?></th>
+                    <th><?php echo $lang['date']; ?></th>
+                    <th><?php echo $lang['customer']; ?></th>
+                    <th><?php echo $lang['items']; ?></th>
+                    <th><?php echo $lang['revenue']; ?></th>
+                    <th><?php echo $lang['profit']; ?></th>
+                    <th><?php echo $lang['status']; ?></th>
+                    <th><?php echo $lang['action']; ?></th>
                 </tr>
             </thead>
             <tbody>
                 <?php if (empty($sales)): ?>
                     <tr>
-                        <td colspan="8" style="text-align: center; color: #64748b;">No sales recorded yet.</td>
+                        <td colspan="8" style="text-align: center; color: #64748b;"><?php echo $lang['no_sales_found']; ?></td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($sales as $sale): 
@@ -65,25 +65,25 @@ require "../includes/header.php";
                         $due = $sale["total_revenue"] - $sale["total_paid"];
                     ?>
                         <tr>
-                            <td data-label="Sale ID"><strong>#<?php echo $sale["sale_id"]; ?></strong></td>
-                            <td data-label="Date"><?php echo htmlspecialchars($sale["sale_date"]); ?></td>
-                            <td data-label="Customer"><?php echo htmlspecialchars($sale["customer_name"] ?? "Walk-in"); ?></td>
-                            <td data-label="Items Count"><?php echo $sale["total_items"]; ?> item(s)</td>
-                            <td data-label="Revenue">$<?php echo number_format($sale["total_revenue"], 2); ?></td>
-                            <td data-label="Profit" style="color: <?php echo $profit >= 0 ? '#16a34a' : '#dc2626'; ?>; font-weight: 600;">
+                            <td data-label="<?php echo htmlspecialchars($lang['sale_id']); ?>"><strong>#<?php echo $sale["sale_id"]; ?></strong></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['date']); ?>"><?php echo htmlspecialchars($sale["sale_date"]); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['customer']); ?>"><?php echo htmlspecialchars($sale["customer_name"] ?? $lang['walkin']); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['items_count']); ?>"><?php echo $sale["total_items"]; ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['revenue']); ?>">$<?php echo number_format($sale["total_revenue"], 2); ?></td>
+                            <td data-label="<?php echo htmlspecialchars($lang['profit']); ?>" style="color: <?php echo $profit >= 0 ? '#16a34a' : '#dc2626'; ?>; font-weight: 600;">
                                 $<?php echo number_format($profit, 2); ?>
                             </td>
-                            <td data-label="Status">
+                            <td data-label="<?php echo htmlspecialchars($lang['status']); ?>">
                                 <?php if ($due <= 0.001): ?>
-                                    <span class="badge badge-success">Paid</span>
+                                    <span class="badge badge-success"><?php echo $lang['badge_paid']; ?></span>
                                 <?php elseif ($sale["total_paid"] > 0): ?>
-                                    <span class="badge badge-warning">Partial ($<?php echo number_format($due, 2); ?> due)</span>
+                                    <span class="badge badge-warning"><?php echo $lang['badge_partial']; ?> ($<?php echo number_format($due, 2); ?>)</span>
                                 <?php else: ?>
-                                    <span class="badge badge-danger">Unpaid ($<?php echo number_format($due, 2); ?> due)</span>
+                                    <span class="badge badge-danger"><?php echo $lang['badge_unpaid']; ?> ($<?php echo number_format($due, 2); ?>)</span>
                                 <?php endif; ?>
                             </td>
-                            <td data-label="Action">
-                                <a href="view.php?id=<?php echo $sale["sale_id"]; ?>" class="btn btn-sm btn-secondary">View Invoice</a>
+                            <td data-label="<?php echo htmlspecialchars($lang['action']); ?>">
+                                <a href="view.php?id=<?php echo $sale["sale_id"]; ?>" class="btn btn-sm btn-secondary"><?php echo $lang['view_invoice']; ?></a>
                             </td>
                         </tr>
                     <?php endforeach; ?>

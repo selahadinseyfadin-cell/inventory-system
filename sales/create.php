@@ -17,6 +17,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $amount_paid = isset($_POST["amount_paid"]) && $_POST["amount_paid"] !== '' ? (float)$_POST["amount_paid"] : 0.0;
     $account_id = (int)($_POST["account_id"] ?? 0);
 
+    // Payment method
+    $allowed_methods = ['cash', 'credit', 'bank_transfer'];
+    $payment_method = trim($_POST["payment_method"] ?? "cash");
+    if (!in_array($payment_method, $allowed_methods)) {
+        $payment_method = 'cash';
+    }
+
     $product_ids = $_POST["product_id"] ?? [];
     $quantities = $_POST["quantity"] ?? [];
     $selling_prices = $_POST["selling_price"] ?? [];
@@ -44,11 +51,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if (empty($items)) {
-        $error = "Please add at least one valid product item with quantity and selling price.";
+        $error = $lang['err_sale_item_required'];
+    } elseif ($customer_mode === "walkin" && $payment_method === "credit") {
+        $error = $lang['err_walkin_credit_not_allowed'];
     } elseif ($amount_paid < 0) {
-        $error = "Amount paid cannot be negative.";
+        $error = $lang['err_amount_negative'];
     } elseif ($amount_paid > $total_sale_amount) {
-        $error = "Amount paid ($" . number_format($amount_paid, 2) . ") cannot exceed the total sale amount ($" . number_format($total_sale_amount, 2) . ").";
+        $error = sprintf($lang['err_amount_exceeds_total'], number_format($amount_paid, 2), number_format($total_sale_amount, 2));
     } else {
         $conn->beginTransaction();
 
@@ -60,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $new_address = trim($_POST["new_customer_address"] ?? "");
 
                 if ($new_name === "") {
-                    throw new Exception("Please provide a name for the new customer.");
+                    throw new Exception($lang['err_new_customer_name_required']);
                 }
 
                 $sql_c = "INSERT INTO customers (name, phone, address) VALUES (?, ?, ?)";
@@ -71,7 +80,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             } elseif ($customer_mode === "existing") {
                 $selected_id = (int)($_POST["existing_customer_id"] ?? 0);
                 if ($selected_id <= 0) {
-                    throw new Exception("Please choose an existing customer from the list.");
+                    throw new Exception($lang['err_choose_existing_customer']);
                 }
                 $customer_id = $selected_id;
             } else {
@@ -81,20 +90,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             if ($amount_paid > 0) {
                 if ($customer_id === null) {
-                    throw new Exception("To record an immediate payment or customer debt, you must select or register a customer.");
+                    throw new Exception($lang['err_walkin_payment_restriction']);
                 }
                 if ($account_id <= 0) {
-                    throw new Exception("Please select a receiving money account for the payment of $" . number_format($amount_paid, 2) . ".");
+                    throw new Exception(sprintf($lang['err_select_receiving_account'], number_format($amount_paid, 2)));
                 }
             }
 
             // 1. Insert master sale record
-            $sql = "INSERT INTO sales (user_id, customer_id, sale_date) VALUES (?, ?, ?)";
+            $sql = "INSERT INTO sales (user_id, customer_id, sale_date, payment_method) VALUES (?, ?, ?, ?)";
             $stmt = $conn->prepare($sql);
             $stmt->execute([
                 $_SESSION["user_id"],
                 $customer_id,
-                $sale_date
+                $sale_date,
+                $payment_method
             ]);
             $sale_id = $conn->lastInsertId();
 
@@ -149,7 +159,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $prod_row = $p_stmt->fetch();
                     $pname = $prod_row ? $prod_row["name"] : "Product #$pid";
 
-                    throw new Exception("Insufficient stock for '$pname'. Needed " . $qty_needed . ", but short by " . $remaining_qty . " units.");
+                    throw new Exception(sprintf($lang['err_insufficient_stock'], $pname, $qty_needed, $remaining_qty));
                 }
             }
 
@@ -160,7 +170,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $stmt_acc->execute([$account_id]);
                 $acc_row = $stmt_acc->fetch();
                 if (!$acc_row) {
-                    throw new Exception("Selected receiving account does not exist.");
+                    throw new Exception($lang['err_account_not_found']);
                 }
 
                 $c_stmt = $conn->prepare("SELECT name FROM customers WHERE customer_id = ?");
@@ -195,14 +205,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 }
 
-$page_title = "Record Sale";
+$page_title = $lang['record_sale'];
 require "../includes/header.php";
 ?>
 
 <div class="card" style="max-width: 800px; margin: 0 auto;">
     <div class="header-actions">
-        <h2>Record New Sale</h2>
-        <a href="index.php" class="btn btn-secondary">Back to Sales</a>
+        <h2><?php echo $lang['record_new_sale']; ?></h2>
+        <a href="index.php" class="btn btn-secondary"><?php echo $lang['back_to_sales']; ?></a>
     </div>
 
     <?php if (!empty($error)): ?>
@@ -212,31 +222,31 @@ require "../includes/header.php";
     <form method="POST" id="saleForm">
         <!-- Customer Section -->
         <div style="background: #f8fafc; padding: 1rem; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 1.25rem;">
-            <label style="font-weight: bold; margin-bottom: 0.5rem; display: block;">Customer Information</label>
+            <label style="font-weight: bold; margin-bottom: 0.5rem; display: block;"><?php echo $lang['customer_information']; ?></label>
             
             <div class="radio-group" style="margin-bottom: 0.75rem;">
                 <label>
                     <input type="radio" name="customer_mode" value="walkin" checked onchange="toggleCustomerFields()">
-                    Walk-in / Cash
+                    <?php echo $lang['walkin_cash']; ?>
                 </label>
                 <label>
                     <input type="radio" name="customer_mode" value="existing" onchange="toggleCustomerFields()">
-                    Existing Customer
+                    <?php echo $lang['existing_customer']; ?>
                 </label>
                 <label>
                     <input type="radio" name="customer_mode" value="new" onchange="toggleCustomerFields()">
-                    <strong>+ New Customer</strong>
+                    <strong><?php echo $lang['new_customer']; ?></strong>
                 </label>
             </div>
 
             <!-- Existing Customer Select -->
             <div id="existingCustomerBox" style="display: none; margin-top: 0.5rem;">
-                <label for="existing_customer_id">Select Existing Customer</label>
+                <label for="existing_customer_id"><?php echo $lang['select_existing_customer']; ?></label>
                 <select name="existing_customer_id" id="existing_customer_id">
-                    <option value="">-- Choose Customer --</option>
+                    <option value=""><?php echo $lang['select_customer']; ?></option>
                     <?php foreach ($customers as $c): ?>
                         <option value="<?php echo $c["customer_id"]; ?>">
-                            <?php echo htmlspecialchars($c["name"]); ?> (<?php echo htmlspecialchars($c["phone"] ?? 'No phone'); ?>)
+                            <?php echo htmlspecialchars($c["name"]); ?> (<?php echo htmlspecialchars($c["phone"] ?? '-'); ?>)
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -245,17 +255,17 @@ require "../includes/header.php";
             <!-- New Customer Fields -->
             <div id="newCustomerBox" style="display: none; margin-top: 0.5rem;">
                 <div class="form-group" style="margin-bottom: 0.65rem;">
-                    <label for="new_customer_name">Customer Name *</label>
-                    <input type="text" name="new_customer_name" id="new_customer_name" placeholder="Full name or business name">
+                    <label for="new_customer_name"><?php echo $lang['customer_name']; ?> *</label>
+                    <input type="text" name="new_customer_name" id="new_customer_name" placeholder="<?php echo htmlspecialchars($lang['full_name_or_company']); ?>">
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;" class="two-col-grid">
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label for="new_customer_phone">Phone Number</label>
-                        <input type="text" name="new_customer_phone" id="new_customer_phone" placeholder="e.g. 0912345678">
+                        <label for="new_customer_phone"><?php echo $lang['phone_number']; ?></label>
+                        <input type="text" name="new_customer_phone" id="new_customer_phone" placeholder="<?php echo htmlspecialchars($lang['phone_placeholder']); ?>">
                     </div>
                     <div class="form-group" style="margin-bottom: 0;">
-                        <label for="new_customer_address">Address</label>
-                        <input type="text" name="new_customer_address" id="new_customer_address" placeholder="e.g. Addis Ababa">
+                        <label for="new_customer_address"><?php echo $lang['address']; ?></label>
+                        <input type="text" name="new_customer_address" id="new_customer_address" placeholder="<?php echo htmlspecialchars($lang['address_placeholder']); ?>">
                     </div>
                 </div>
             </div>
@@ -263,19 +273,38 @@ require "../includes/header.php";
 
         <!-- Date -->
         <div class="form-group">
-            <label for="sale_date">Sale Date *</label>
+            <label for="sale_date"><?php echo $lang['date']; ?> *</label>
             <input type="date" name="sale_date" id="sale_date" value="<?php echo date('Y-m-d'); ?>" required>
         </div>
 
+        <!-- Payment Method -->
+        <div class="form-group">
+            <label><?php echo $lang['payment_method']; ?> *</label>
+            <div class="radio-group" style="margin-top: 0.25rem;">
+                <label>
+                    <input type="radio" name="payment_method" value="cash" checked>
+                    💵 <?php echo $lang['payment_method_cash']; ?>
+                </label>
+                <label id="paymentMethodCreditLabel">
+                    <input type="radio" name="payment_method" id="payment_method_credit" value="credit">
+                    📋 <?php echo $lang['payment_method_credit']; ?>
+                </label>
+                <label>
+                    <input type="radio" name="payment_method" value="bank_transfer">
+                    🏦 <?php echo $lang['payment_method_bank_transfer']; ?>
+                </label>
+            </div>
+        </div>
+
         <!-- Line Items -->
-        <h3 style="font-size: 1.1rem; margin-top: 1.25rem; margin-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.3rem;">Sale Items</h3>
+        <h3 style="font-size: 1.1rem; margin-top: 1.25rem; margin-bottom: 0.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.3rem;"><?php echo $lang['line_items']; ?></h3>
 
         <div id="product-rows-container">
             <div class="product-row" style="display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem;">
                 <div>
-                    <label style="font-size: 0.8rem; margin-bottom: 2px;">Product *</label>
+                    <label style="font-size: 0.8rem; margin-bottom: 2px;"><?php echo $lang['product']; ?> *</label>
                     <select name="product_id[]" required onchange="calculateTotal()">
-                        <option value="">Select product</option>
+                        <option value=""><?php echo $lang['select_product']; ?></option>
                         <?php foreach ($products as $p): ?>
                             <option value="<?php echo $p["product_id"]; ?>">
                                 <?php echo htmlspecialchars($p["name"]) . " (" . htmlspecialchars($p["unit"]) . ")"; ?>
@@ -284,38 +313,38 @@ require "../includes/header.php";
                     </select>
                 </div>
                 <div>
-                    <label style="font-size: 0.8rem; margin-bottom: 2px;">Quantity *</label>
-                    <input type="number" step="0.01" min="0.01" name="quantity[]" placeholder="Qty" required oninput="calculateTotal()">
+                    <label style="font-size: 0.8rem; margin-bottom: 2px;"><?php echo $lang['quantity']; ?> *</label>
+                    <input type="number" step="0.01" min="0.01" name="quantity[]" placeholder="<?php echo htmlspecialchars($lang['quantity']); ?>" required oninput="calculateTotal()">
                 </div>
                 <div>
-                    <label style="font-size: 0.8rem; margin-bottom: 2px;">Unit Price ($) *</label>
-                    <input type="number" step="0.01" min="0" name="selling_price[]" placeholder="Price" required oninput="calculateTotal()">
+                    <label style="font-size: 0.8rem; margin-bottom: 2px;"><?php echo $lang['unit_price']; ?> ($) *</label>
+                    <input type="number" step="0.01" min="0" name="selling_price[]" placeholder="<?php echo htmlspecialchars($lang['price']); ?>" required oninput="calculateTotal()">
                 </div>
                 <div style="padding-top: 1.2rem;">
-                    <button type="button" class="btn btn-sm btn-secondary" onclick="removeRow(this)" style="background: #dc2626;">✕</button>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="removeRow(this)" style="background: #dc2626; color: #fff;">✕</button>
                 </div>
             </div>
         </div>
 
         <button type="button" class="btn btn-sm btn-secondary" onclick="addProductRow()" style="margin-bottom: 1.25rem;">
-            + Add Another Item
+            <?php echo $lang['add_item']; ?>
         </button>
 
         <div style="background: #f8fafc; padding: 1rem; border-radius: 6px; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e2e8f0;">
-            <span style="font-size: 1.05rem; font-weight: 600;">Total Sale Amount:</span>
+            <span style="font-size: 1.05rem; font-weight: 600;"><?php echo $lang['total_sale_amount']; ?></span>
             <span id="grandTotal" style="font-size: 1.3rem; font-weight: bold; color: #16a34a;">$0.00</span>
         </div>
 
         <div class="form-group">
-            <label for="amount_paid">Amount Paid Now ($) (Optional / Partial Payment)</label>
-            <input type="number" step="0.01" min="0" id="amount_paid" name="amount_paid" placeholder="Enter amount paid (leave blank for unpaid credit)" oninput="toggleAccountField()">
-            <small style="color: #64748b;">If paying less than the total, make sure to select or register a customer to track the balance due.</small>
+            <label for="amount_paid"><?php echo $lang['amount_paid_now']; ?></label>
+            <input type="number" step="0.01" min="0" id="amount_paid" name="amount_paid" placeholder="<?php echo htmlspecialchars($lang['amount_paid']); ?>" oninput="toggleAccountField()">
+            <small style="color: #64748b;"><?php echo $lang['amount_paid_help']; ?></small>
         </div>
 
         <div class="form-group" id="accountBox" style="display: none;">
-            <label for="account_id">Receive Payment Into Account *</label>
+            <label for="account_id"><?php echo $lang['receive_payment_into']; ?></label>
             <select name="account_id" id="account_id">
-                <option value="">-- Choose Account / Person --</option>
+                <option value=""><?php echo $lang['select_account']; ?></option>
                 <?php foreach ($accounts as $acc): ?>
                     <option value="<?php echo $acc["account_id"]; ?>">
                         <?php echo htmlspecialchars($acc["person_name"] . " — " . $acc["account_name"]); ?>
@@ -328,7 +357,7 @@ require "../includes/header.php";
         </div>
 
         <button type="submit" class="btn btn-success" style="width: 100%; margin-top: 0.5rem; font-size: 1.05rem; padding: 0.75rem;">
-            Complete Sale
+            <?php echo $lang['complete_sale']; ?>
         </button>
     </form>
 </div>
@@ -354,22 +383,34 @@ function toggleCustomerFields() {
     const newBox = document.getElementById('newCustomerBox');
     const newNameInput = document.getElementById('new_customer_name');
     const existingSelect = document.getElementById('existing_customer_id');
+    const creditLabel = document.getElementById('paymentMethodCreditLabel');
+    const creditRadio = document.getElementById('payment_method_credit');
+    const cashRadio = document.querySelector('input[name="payment_method"][value="cash"]');
 
     if (mode === 'existing') {
         existingBox.style.display = 'block';
         newBox.style.display = 'none';
         newNameInput.removeAttribute('required');
         existingSelect.setAttribute('required', 'required');
+        creditLabel.style.display = '';
+        creditRadio.disabled = false;
     } else if (mode === 'new') {
         existingBox.style.display = 'none';
         newBox.style.display = 'block';
         newNameInput.setAttribute('required', 'required');
         existingSelect.removeAttribute('required');
+        creditLabel.style.display = '';
+        creditRadio.disabled = false;
     } else {
         existingBox.style.display = 'none';
         newBox.style.display = 'none';
         newNameInput.removeAttribute('required');
         existingSelect.removeAttribute('required');
+        if (creditRadio.checked) {
+            cashRadio.checked = true;
+        }
+        creditLabel.style.display = 'none';
+        creditRadio.disabled = true;
     }
 }
 
@@ -390,7 +431,7 @@ function removeRow(btn) {
         btn.closest(".product-row").remove();
         calculateTotal();
     } else {
-        alert("A sale must have at least one product item.");
+        alert(<?php echo json_encode($lang['err_sale_at_least_one_item']); ?>);
     }
 }
 
@@ -406,6 +447,8 @@ function calculateTotal() {
 
     document.getElementById("grandTotal").textContent = "$" + total.toFixed(2);
 }
+
+toggleCustomerFields();
 </script>
 
 <?php require "../includes/footer.php"; ?>
