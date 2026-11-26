@@ -5,6 +5,8 @@ require "../config/database.php";
 $sql = "SELECT
             s.sale_id,
             s.sale_date,
+            s.payment_method,
+            s.customer_id,
             c.name AS customer_name,
             COUNT(si.sale_item_id) AS total_items,
             COALESCE(SUM(si.quantity * si.selling_price), 0) AS total_revenue,
@@ -60,9 +62,14 @@ require "../includes/header.php";
                         <td colspan="8" style="text-align: center; color: #64748b;"><?php echo $lang['no_sales_found']; ?></td>
                     </tr>
                 <?php else: ?>
-                    <?php foreach ($sales as $sale): 
+                    <?php foreach ($sales as $sale):
                         $profit = $sale["total_revenue"] - $sale["total_cost"];
-                        $due = $sale["total_revenue"] - $sale["total_paid"];
+                        $due    = $sale["total_revenue"] - $sale["total_paid"];
+                        // Walk-in cash/bank sales have no payment_allocations rows, so $due always
+                        // equals the full total even when cash was collected. Treat them as paid
+                        // when payment_method is cash or bank_transfer (money is in the till).
+                        $is_walkin_cash = ($sale["customer_id"] === null
+                                           && in_array($sale["payment_method"] ?? '', ['cash', 'bank_transfer']));
                     ?>
                         <tr>
                             <td data-label="<?php echo htmlspecialchars($lang['sale_id']); ?>"><strong>#<?php echo $sale["sale_id"]; ?></strong></td>
@@ -74,7 +81,9 @@ require "../includes/header.php";
                                 $<?php echo number_format($profit, 2); ?>
                             </td>
                             <td data-label="<?php echo htmlspecialchars($lang['status']); ?>">
-                                <?php if ($due <= 0.001): ?>
+                                <?php if ($is_walkin_cash): ?>
+                                    <span class="badge badge-success"><?php echo $lang['badge_walkin_paid']; ?></span>
+                                <?php elseif ($due <= 0.001): ?>
                                     <span class="badge badge-success"><?php echo $lang['badge_paid']; ?></span>
                                 <?php elseif ($sale["total_paid"] > 0): ?>
                                     <span class="badge badge-warning"><?php echo $lang['badge_partial']; ?> ($<?php echo number_format($due, 2); ?>)</span>

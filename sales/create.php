@@ -58,6 +58,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $error = $lang['err_amount_negative'];
     } elseif ($amount_paid > $total_sale_amount) {
         $error = sprintf($lang['err_amount_exceeds_total'], number_format($amount_paid, 2), number_format($total_sale_amount, 2));
+    } elseif (in_array($payment_method, ['cash', 'bank_transfer']) && $amount_paid <= 0) {
+        // Bug fix: cash/bank_transfer must have a payment recorded; use credit mode for deferred payment
+        $error = $lang['err_cash_requires_payment'];
     } else {
         $conn->beginTransaction();
 
@@ -89,9 +92,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
 
             if ($amount_paid > 0) {
-                if ($customer_id === null) {
-                    throw new Exception($lang['err_walkin_payment_restriction']);
-                }
+                // For all sales: require a receiving account when money changes hands
                 if ($account_id <= 0) {
                     throw new Exception(sprintf($lang['err_select_receiving_account'], number_format($amount_paid, 2)));
                 }
@@ -165,7 +166,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             // 3. Process payment if amount paid > 0
             if ($amount_paid > 0 && $customer_id !== null) {
-                // Verify receiving account exists
+                // Registered customer: create payment record + allocation + account transaction
                 $stmt_acc = $conn->prepare("SELECT person_name, account_name FROM accounts WHERE account_id = ?");
                 $stmt_acc->execute([$account_id]);
                 $acc_row = $stmt_acc->fetch();
@@ -187,8 +188,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $stmt_alloc = $conn->prepare($sql_alloc);
                 $stmt_alloc->execute([$payment_id, $sale_id, $amount_paid]);
 
-                // Automatically create IN transaction in account_transactions
+                // Record the IN transaction on the account
                 $tx_desc = "Payment for Sale #" . $sale_id . " - " . $c_name . " (Payment #" . $payment_id . ")";
+                $sql_tx = "INSERT INTO account_transactions (account_id, transaction_type, amount, transaction_date, description) VALUES (?, 'IN', ?, ?, ?)";
+                $stmt_tx = $conn->prepare($sql_tx);
+                $stmt_tx->execute([$account_id, $amount_paid, $sale_date, $tx_desc]);
+
+            } elseif ($amount_paid > 0 && $customer_id === null) {
+                // Walk-in customer: no customer record exists, so no payments/allocations row.
+                // Record the cash/bank receipt directly as an account IN transaction.
+                $stmt_acc = $conn->prepare("SELECT person_name, account_name FROM accounts WHERE account_id = ?");
+                $stmt_acc->execute([$account_id]);
+                $acc_row = $stmt_acc->fetch();
+                if (!$acc_row) {
+                    throw new Exception($lang['err_account_not_found']);
+                }
+
+                $tx_desc = "Walk-in Cash Sale #" . $sale_id . " (" . ucfirst(str_replace('_', ' ', $payment_method)) . ")";
                 $sql_tx = "INSERT INTO account_transactions (account_id, transaction_type, amount, transaction_date, description) VALUES (?, 'IN', ?, ?, ?)";
                 $stmt_tx = $conn->prepare($sql_tx);
                 $stmt_tx->execute([$account_id, $amount_paid, $sale_date, $tx_desc]);
@@ -338,7 +354,7 @@ require "../includes/header.php";
         <div class="form-group">
             <label for="amount_paid"><?php echo $lang['amount_paid_now']; ?></label>
             <input type="number" step="0.01" min="0" id="amount_paid" name="amount_paid" placeholder="<?php echo htmlspecialchars($lang['amount_paid']); ?>" oninput="toggleAccountField()">
-            <small style="color: #64748b;"><?php echo $lang['amount_paid_help']; ?></small>
+            <small style="color: #64748b;" id="amount_paid_help_text"><?php echo $lang['amount_paid_help']; ?></small>
         </div>
 
         <div class="form-group" id="accountBox" style="display: none;">
@@ -363,12 +379,29 @@ require "../includes/header.php";
 </div>
 
 <script>
+function getCustomerMode() {
+    const checked = document.querySelector('input[name="customer_mode"]:checked');
+    return checked ? checked.value : 'walkin';
+}
+
+function getPaymentMethod() {
+    const checked = document.querySelector('input[name="payment_method"]:checked');
+    return checked ? checked.value : 'cash';
+}
+
 function toggleAccountField() {
     const amountPaid = parseFloat(document.getElementById("amount_paid").value) || 0;
     const accountBox = document.getElementById("accountBox");
     const accountSelect = document.getElementById("account_id");
+    const mode = getCustomerMode();
+    const method = getPaymentMethod();
 
-    if (amountPaid > 0) {
+    // Show account box when:
+    // - amount_paid > 0 (any mode), OR
+    // - walk-in + cash/bank (account required to record the cash even before amount is typed)
+    const showAccount = amountPaid > 0 || (mode === 'walkin' && method !== 'credit');
+
+    if (showAccount) {
         accountBox.style.display = "block";
         accountSelect.setAttribute("required", "required");
     } else {
@@ -377,8 +410,9 @@ function toggleAccountField() {
         accountSelect.value = "";
     }
 }
+
 function toggleCustomerFields() {
-    const mode = document.querySelector('input[name="customer_mode"]:checked').value;
+    const mode = getCustomerMode();
     const existingBox = document.getElementById('existingCustomerBox');
     const newBox = document.getElementById('newCustomerBox');
     const newNameInput = document.getElementById('new_customer_name');
@@ -402,6 +436,7 @@ function toggleCustomerFields() {
         creditLabel.style.display = '';
         creditRadio.disabled = false;
     } else {
+        // Walk-in
         existingBox.style.display = 'none';
         newBox.style.display = 'none';
         newNameInput.removeAttribute('required');
@@ -412,7 +447,15 @@ function toggleCustomerFields() {
         creditLabel.style.display = 'none';
         creditRadio.disabled = true;
     }
+
+    // Re-evaluate account box visibility whenever customer mode or payment method changes
+    toggleAccountField();
 }
+
+// Also re-evaluate account box when payment method radio changes
+document.querySelectorAll('input[name="payment_method"]').forEach(function(radio) {
+    radio.addEventListener('change', toggleAccountField);
+});
 
 function addProductRow() {
     const container = document.getElementById("product-rows-container");

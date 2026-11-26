@@ -1,30 +1,10 @@
-<?php
+﻿<?php
 require "../includes/auth_check.php";
 require "../config/database.php";
 
 $show_debt_only = isset($_GET["debt_only"]) ? (int)$_GET["debt_only"] : 0;
 
-$sql = "SELECT 
-            c.customer_id,
-            c.name,
-            c.phone,
-            c.address,
-            COALESCE((
-                SELECT SUM(si.quantity * si.selling_price)
-                FROM sales s
-                JOIN sale_items si ON s.sale_id = si.sale_id
-                WHERE s.customer_id = c.customer_id
-            ), 0) AS total_invoiced,
-            COALESCE((
-                SELECT SUM(pa.amount)
-                FROM payment_allocations pa
-                WHERE pa.sale_id = s.sale_id
-                WHERE s.customer_id = c.customer_id
-            ), 0) AS total_paid
-        FROM customers c
-        ORDER BY c.name ASC";
-
-// Note: Ensure the subquery is correct
+// Fetch each customer's total invoiced vs total paid (via payment_allocations) for debt report
 $sql = "SELECT 
             c.customer_id,
             c.name,
@@ -81,7 +61,7 @@ require "../includes/header.php";
     <div class="stat-card">
         <div class="stat-card-top">
             <h4><?php echo $lang['total_invoiced']; ?></h4>
-            <div class="stat-icon blue">📋</div>
+            <div class="stat-icon blue">ðŸ“‹</div>
         </div>
         <div>
             <div class="stat-value">$<?php echo number_format($total_invoiced_all, 2); ?></div>
@@ -92,7 +72,7 @@ require "../includes/header.php";
     <div class="stat-card">
         <div class="stat-card-top">
             <h4><?php echo $lang['total_paid']; ?></h4>
-            <div class="stat-icon green">💵</div>
+            <div class="stat-icon green">ðŸ’µ</div>
         </div>
         <div>
             <div class="stat-value">$<?php echo number_format($total_paid_all, 2); ?></div>
@@ -103,7 +83,7 @@ require "../includes/header.php";
     <div class="stat-card">
         <div class="stat-card-top">
             <h4><?php echo $lang['unpaid_receivables']; ?></h4>
-            <div class="stat-icon red">⚠️</div>
+            <div class="stat-icon red">âš ï¸</div>
         </div>
         <div>
             <div class="stat-value" style="color: var(--danger);">$<?php echo number_format($total_debt_all, 2); ?></div>

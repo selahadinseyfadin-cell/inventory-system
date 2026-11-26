@@ -4,6 +4,12 @@ require "../config/database.php";
 
 $customer_id = (int)($_GET["customer_id"] ?? 0);
 
+// Guard: reject invalid/missing customer IDs immediately
+if ($customer_id <= 0) {
+    echo "0.00";
+    exit;
+}
+
 $sql = "SELECT
             COALESCE(SUM(
                 sale_total - paid

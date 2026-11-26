@@ -1,4 +1,4 @@
--- phpMyAdmin SQL Dump
+﻿-- phpMyAdmin SQL Dump
 -- version 5.2.1
 -- https://www.phpmyadmin.net/
 --
@@ -184,7 +184,8 @@ CREATE TABLE `sales` (
   `sale_id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
   `sale_date` date NOT NULL,
-  `customer_id` int(11) DEFAULT NULL
+  `customer_id` int(11) DEFAULT NULL,
+  `payment_method` enum('cash','credit','bank_transfer') NOT NULL DEFAULT 'cash'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
